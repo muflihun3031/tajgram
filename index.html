@@ -1,0 +1,64 @@
+
+<!DOCTYPE html>
+<html lang="tg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tajgram</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f4f8;font-family:Arial,sans-serif}
+header{background:#1688e8;color:white;padding:20px;font-size:25px;font-weight:bold}
+header span{font-size:13px;display:block;margin-top:5px}
+.container{max-width:600px;margin:auto}
+.profile{background:white;padding:18px;margin:12px;border-radius:14px}
+.profile h2{margin:0;color:#1688e8}
+.chat{background:white;margin:12px;padding:18px;border-radius:14px}
+.message{background:#e8f3ff;padding:12px;border-radius:12px;margin:12px 0}
+.send{display:flex;gap:8px;margin-top:15px}
+input{flex:1;min-width:0;padding:13px;border:1px solid #ccc;border-radius:10px;font-size:16px}
+button{background:#1688e8;color:white;border:0;border-radius:10px;padding:12px;font-size:15px}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;padding:17px;display:flex;justify-content:space-around}
+nav a{color:#1688e8;text-decoration:none;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="container">
+<header>🇹🇯 Tajgram <span>Паёмрасони тоҷикӣ</span></header>
+
+<div class="profile">
+<h2>Хуш омадед ба Tajgram!</h2>
+<p>Муошират бо забони тоҷикӣ.</p>
+</div>
+
+<div class="chat">
+<h3>💬 Чати ман</h3>
+<div id="messages">
+<div class="message">Салом! Ба Tajgram хуш омадед.</div>
+</div>
+<div class="send">
+<input id="msg" placeholder="Паёми худро нависед...">
+<button onclick="sendMessage()">Фиристодан</button>
+</div>
+</div>
+
+<nav>
+<a href="#">🏠 Асосӣ</a>
+<a href="#">💬 Чат</a>
+<a href="#">👤 Профил</a>
+</nav>
+</div>
+
+<script>
+function sendMessage(){
+let input=document.getElementById('msg');
+if(input.value.trim()==='')return;
+let div=document.createElement('div');
+div.className='message';
+div.textContent=input.value;
+document.getElementById('messages').appendChild(div);
+input.value='';
+}
+</script>
+</body>
+</html>
