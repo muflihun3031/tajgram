@@ -12,6 +12,7 @@ header{display:flex;align-items:center;gap:12px;padding:14px;background:linear-g
 #log{padding:12px;display:flex;flex-direction:column;gap:8px;background:#f2f5fb}
 .m{max-width:82%;padding:10px 13px;border-radius:16px;background:#fff;align-self:flex-start;overflow-wrap:anywhere}.m.mine{align-self:flex-end;background:#dceaff}
 form.send{display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}.muted{color:#71809d;min-height:1.3em;margin:0}
+.top{display:flex;justify-content:space-between;gap:8px}.user small{color:#71809d}.last{display:block;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.m small{display:block;text-align:right;font-size:11px;color:#71809d}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
@@ -33,10 +34,20 @@ $('form').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('pro
 if(error)return say(error.code==='23505'?'Ин ном банд аст.':'Хато: '+error.message);start(id)}}
 async function list(){peer=null;A.innerHTML=`<header><img src="icon-192.png" alt=""><b></b><button id="out">Баромадан</button></header><div class="pad"><input id="q" placeholder="Ҷустуҷӯи корбар…" autocapitalize="none"></div><div id="list"></div><p class="muted pad" id="err"></p>`;
 $('header b').textContent='@'+me.username;$('#out').onclick=async()=>{await db.removeAllChannels();await db.auth.signOut();auth()};$('#q').oninput=find;find()}
-async function find(){const q=$('#q').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
-const {data,error}=await db.from('profiles').select().neq('id',me.id).ilike('username','%'+q.replace(/_/g,'\\_')+'%').order('username').limit(50);
-if(peer||!$('#list'))return;if(error)return say('Хато: '+error.message);users=data;$('#list').textContent='';say(users.length?'':'Корбар ёфт нашуд.');
-users.forEach(u=>{const b=document.createElement('button');b.className='user';b.textContent='@'+u.username;b.onclick=()=>chat(u);$('#list').append(b)})}
+let seq=0;
+const when=s=>{const d=new Date(s);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru',{day:'2-digit',month:'2-digit'})};
+async function find(){if(peer||!$('#list'))return;const n=++seq,q=$('#q').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
+const m=await db.from('messages').select().order('id',{ascending:false}).limit(1000);
+const last=new Map();(m.data||[]).forEach(x=>{const o=x.sender===me.id?x.receiver:x.sender;if(!last.has(o))last.set(o,x)});
+const all=await db.from('profiles').select().neq('id',me.id).ilike('username','%'+q.replace(/_/g,'\\_')+'%').order('username').limit(50);
+const ids=[...last.keys()].slice(0,100);const mine=ids.length?await db.from('profiles').select().in('id',ids):{data:[]};
+if(n!==seq||peer||!$('#list'))return;const error=m.error||all.error||mine.error;if(error)return say('Хато: '+error.message);
+const by=new Map(mine.data.filter(u=>u.username.includes(q)).map(u=>[u.id,u]));
+const chats=[...last.keys()].map(i=>by.get(i)).filter(Boolean);users=chats.concat(all.data.filter(u=>!last.has(u.id)));
+$('#list').textContent='';say(users.length?'':'Корбар ёфт нашуд.');
+users.forEach(u=>{const b=document.createElement('button'),x=last.get(u.id),top=document.createElement('span'),name=document.createElement('b'),time=document.createElement('small'),text=document.createElement('small');
+b.className='user';top.className='top';text.className='last';name.textContent='@'+u.username;time.textContent=x?when(x.created_at):'';
+text.textContent=x?(x.sender===me.id?'Шумо: ':'')+x.body:'Чатро оғоз кунед';top.append(name,time);b.append(top,text);b.onclick=()=>chat(u);$('#list').append(b)})}
 function chat(u){peer=u;A.innerHTML=`<header><button id="back" aria-label="Бозгашт">‹</button><b></b></header><div id="log"></div><p class="muted" id="err"></p><form class="send"><input id="t" placeholder="Паём нависед…" maxlength="2000" autocomplete="off"><button>➤</button></form>`;
 $('header b').textContent='@'+u.username;$('#back').onclick=list;
 $('form').onsubmit=async e=>{e.preventDefault();const i=$('#t'),body=i.value.trim();if(!body)return;i.value='';
@@ -44,8 +55,9 @@ const {error}=await db.from('messages').insert({receiver:u.id,body});if(error){i
 async function load(){if(!peer)return;const p=peer.id;
 const {data,error}=await db.from('messages').select().or(`and(sender.eq.${me.id},receiver.eq.${p}),and(sender.eq.${p},receiver.eq.${me.id})`).order('id',{ascending:false}).limit(200);
 if(!peer||peer.id!==p)return;if(error)return say('Хато: '+error.message);const L=$('#log');L.textContent='';
-data.reverse().forEach(m=>{const d=document.createElement('div');d.className='m'+(m.sender===me.id?' mine':'');d.textContent=m.body;L.append(d)});L.scrollTop=L.scrollHeight}
-function listen(){db.removeAllChannels().then(()=>db.channel('msg').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},load).subscribe(s=>{if(s==='SUBSCRIBED')load()}))}
+data.reverse().forEach(m=>{const d=document.createElement('div');d.className='m'+(m.sender===me.id?' mine':'');d.textContent=m.body;const t=document.createElement('small');t.textContent=when(m.created_at);d.append(t);L.append(d)});L.scrollTop=L.scrollHeight}
+function refresh(){peer?load():find()}
+function listen(){db.removeAllChannels().then(()=>db.channel('msg').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},refresh).subscribe(s=>{if(s==='SUBSCRIBED')refresh()}))}
 db.auth.getSession().then(({data})=>data.session?start(data.session.user.id):auth());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
