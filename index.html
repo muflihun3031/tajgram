@@ -1,64 +1,51 @@
-
-<!DOCTYPE html>
-<html lang="tg">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tajgram</title>
+<!doctype html><html lang="tg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0757ee">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><title>Tajgram</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f1f4f8;font-family:Arial,sans-serif}
-header{background:#1688e8;color:white;padding:20px;font-size:25px;font-weight:bold}
-header span{font-size:13px;display:block;margin-top:5px}
-.container{max-width:600px;margin:auto}
-.profile{background:white;padding:18px;margin:12px;border-radius:14px}
-.profile h2{margin:0;color:#1688e8}
-.chat{background:white;margin:12px;padding:18px;border-radius:14px}
-.message{background:#e8f3ff;padding:12px;border-radius:12px;margin:12px 0}
-.send{display:flex;gap:8px;margin-top:15px}
-input{flex:1;min-width:0;padding:13px;border:1px solid #ccc;border-radius:10px;font-size:16px}
-button{background:#1688e8;color:white;border:0;border-radius:10px;padding:12px;font-size:15px}
-nav{position:fixed;bottom:0;left:0;right:0;background:white;padding:17px;display:flex;justify-content:space-around}
-nav a{color:#1688e8;text-decoration:none;font-weight:bold}
-</style>
-</head>
-<body>
-<div class="container">
-<header>🇹🇯 Tajgram <span>Паёмрасони тоҷикӣ</span></header>
-
-<div class="profile">
-<h2>Хуш омадед ба Tajgram!</h2>
-<p>Муошират бо забони тоҷикӣ.</p>
-</div>
-
-<div class="chat">
-<h3>💬 Чати ман</h3>
-<div id="messages">
-<div class="message">Салом! Ба Tajgram хуш омадед.</div>
-</div>
-<div class="send">
-<input id="msg" placeholder="Паёми худро нависед...">
-<button onclick="sendMessage()">Фиристодан</button>
-</div>
-</div>
-
-<nav>
-<a href="#">🏠 Асосӣ</a>
-<a href="#">💬 Чат</a>
-<a href="#">👤 Профил</a>
-</nav>
-</div>
-
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font:16px system-ui,sans-serif;background:#f3f6fc;color:#10234e}
+#app{max-width:520px;height:100dvh;margin:auto;background:#fff;display:flex;flex-direction:column}
+input{width:100%;min-width:0;font:inherit;padding:13px;border:1px solid #dfe6f3;border-radius:13px}
+button{font:inherit;border:0;border-radius:13px;padding:12px 16px;background:#0757ee;color:#fff;cursor:pointer}
+header{display:flex;align-items:center;gap:12px;padding:14px;background:linear-gradient(120deg,#06aeea,#0757ee 60%,#2629ef);color:#fff}header b{flex:1;font-size:20px}header img{width:40px}
+.auth{margin:auto;width:100%;padding:28px;display:flex;flex-direction:column;gap:12px;text-align:center}.auth img{width:110px;margin:auto}
+.alt{background:#eef4ff;color:#0757ee}.pad{padding:12px}#list,#log{flex:1;overflow:auto}
+.user{display:block;width:100%;text-align:left;background:none;color:inherit;border-radius:0;border-bottom:1px solid #eef1f7;padding:17px}
+#log{padding:12px;display:flex;flex-direction:column;gap:8px;background:#f2f5fb}
+.m{max-width:82%;padding:10px 13px;border-radius:16px;background:#fff;align-self:flex-start;overflow-wrap:anywhere}.m.mine{align-self:flex-end;background:#dceaff}
+form.send{display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}.muted{color:#71809d;min-height:1.3em;margin:0}
+</style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
-function sendMessage(){
-let input=document.getElementById('msg');
-if(input.value.trim()==='')return;
-let div=document.createElement('div');
-div.className='message';
-div.textContent=input.value;
-document.getElementById('messages').appendChild(div);
-input.value='';
-}
-</script>
-</body>
-</html>
+const A=document.getElementById('app'),$=s=>A.querySelector(s);
+if(!window.supabase){A.textContent='Интернетро санҷед ва саҳифаро аз нав кушоед.';throw 0}
+const db=supabase.createClient('https://gxyiiahthhsxjdtpueid.supabase.co','sb_publishable_JBV2IDpB2kOBa1NfztTu3A_RQYDlu8R');
+let me=null,peer=null,users=[];
+const say=t=>{const e=$('#err');if(e)e.textContent=t};
+function auth(){me=peer=null;A.innerHTML=`<form class="auth"><img src="icon-192.png" alt=""><h2>Tajgram</h2><input id="e" type="email" placeholder="Email" required><input id="p" type="password" placeholder="Парол (камаш 6 аломат)" minlength="6" required><button>Даромадан</button><button type="button" class="alt" id="up">Сабти ном</button><p class="muted" id="err"></p></form>`;
+const go=async isNew=>{if(!$('form').reportValidity())return;say('Интизор шавед…');const c={email:$('#e').value.trim(),password:$('#p').value};
+const {data,error}=isNew?await db.auth.signUp(c):await db.auth.signInWithPassword(c);
+if(error)return say('Хато: '+error.message);if(!data.session)return say('Email-и худро тасдиқ кунед.');start(data.session.user.id)};
+$('form').onsubmit=e=>{e.preventDefault();go(false)};$('#up').onclick=()=>go(true)}
+async function start(id){const {data,error}=await db.from('profiles').select().eq('id',id).maybeSingle();
+if(error){A.innerHTML='<p class="auth" id="err"></p>';return say('Хато: '+error.message)}
+if(!data)return pick(id);me=data;listen();list()}
+function pick(id){A.innerHTML=`<form class="auth"><h2>Номи корбарӣ интихоб кунед</h2><input id="u" placeholder="масалан ali_95" pattern="[a-z0-9_]{3,20}" autocapitalize="none" required><p class="muted">3–20 ҳарфи хурди лотинӣ, рақам ё _</p><button>Захира кардан</button><p class="muted" id="err"></p></form>`;
+$('form').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('profiles').insert({id,username:$('#u').value});
+if(error)return say(error.code==='23505'?'Ин ном банд аст.':'Хато: '+error.message);start(id)}}
+async function list(){peer=null;A.innerHTML=`<header><img src="icon-192.png" alt=""><b></b><button id="out">Баромадан</button></header><div class="pad"><input id="q" placeholder="Ҷустуҷӯи корбар…" autocapitalize="none"></div><div id="list"></div><p class="muted pad" id="err"></p>`;
+$('header b').textContent='@'+me.username;$('#out').onclick=async()=>{await db.removeAllChannels();await db.auth.signOut();auth()};$('#q').oninput=find;find()}
+async function find(){const q=$('#q').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
+const {data,error}=await db.from('profiles').select().neq('id',me.id).ilike('username','%'+q.replace(/_/g,'\\_')+'%').order('username').limit(50);
+if(peer||!$('#list'))return;if(error)return say('Хато: '+error.message);users=data;$('#list').textContent='';say(users.length?'':'Корбар ёфт нашуд.');
+users.forEach(u=>{const b=document.createElement('button');b.className='user';b.textContent='@'+u.username;b.onclick=()=>chat(u);$('#list').append(b)})}
+function chat(u){peer=u;A.innerHTML=`<header><button id="back" aria-label="Бозгашт">‹</button><b></b></header><div id="log"></div><p class="muted" id="err"></p><form class="send"><input id="t" placeholder="Паём нависед…" maxlength="2000" autocomplete="off"><button>➤</button></form>`;
+$('header b').textContent='@'+u.username;$('#back').onclick=list;
+$('form').onsubmit=async e=>{e.preventDefault();const i=$('#t'),body=i.value.trim();if(!body)return;i.value='';
+const {error}=await db.from('messages').insert({receiver:u.id,body});if(error){i.value=body;return say('Паём нарафт: '+error.message)}say('');load()};load()}
+async function load(){if(!peer)return;const p=peer.id;
+const {data,error}=await db.from('messages').select().or(`and(sender.eq.${me.id},receiver.eq.${p}),and(sender.eq.${p},receiver.eq.${me.id})`).order('id',{ascending:false}).limit(200);
+if(!peer||peer.id!==p)return;if(error)return say('Хато: '+error.message);const L=$('#log');L.textContent='';
+data.reverse().forEach(m=>{const d=document.createElement('div');d.className='m'+(m.sender===me.id?' mine':'');d.textContent=m.body;L.append(d)});L.scrollTop=L.scrollHeight}
+function listen(){db.removeAllChannels().then(()=>db.channel('msg').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},load).subscribe(s=>{if(s==='SUBSCRIBED')load()}))}
+db.auth.getSession().then(({data})=>data.session?start(data.session.user.id):auth());
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
