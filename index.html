@@ -17,6 +17,7 @@ form.send{display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset
 .m img{display:block;width:240px;max-width:100%;border-radius:10px}
 form.send{gap:6px}form.send button{padding:12px 13px;flex:none}form.send button.on{background:#d92d20}.m audio{display:block;width:240px;max-width:100%}
 #mic{min-width:50px}
+#mic{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:50%;width:50px;height:50px;display:flex;align-items:center;justify-content:center}#mic svg{pointer-events:none}form.send button.on{transform:scale(1.25)}form.send{align-items:center}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
@@ -52,8 +53,14 @@ $('#list').textContent='';say(users.length?'':'Корбар ёфт нашуд.')
 users.forEach(u=>{const b=document.createElement('button'),x=last.get(u.id),top=document.createElement('span'),name=document.createElement('b'),time=document.createElement('small'),text=document.createElement('small');
 b.className='user';top.className='top';text.className='last';name.textContent='@'+u.username;time.textContent=x?when(x.created_at):'';
 text.textContent=x?(x.sender===me.id?'Шумо: ':'')+x.body:'Чатро оғоз кунед';top.append(name,time);const c=(m.data||[]).filter(y=>y.sender===u.id&&y.receiver===me.id&&y.read_at===null).length;if(c){const g=document.createElement('span');g.className='badge';g.textContent=c;time.append(' ',g)}b.append(top,text);b.onclick=()=>chat(u);$('#list').append(b)})}
-function chat(u){peer=u;A.innerHTML=`<header><button id="back" aria-label="Бозгашт">‹</button><b></b></header><div id="log"></div><p class="muted" id="err"></p><form class="send"><input id="file" type="file" accept="image/*" hidden><input id="t" placeholder="Паём нависед…" maxlength="2000" autocomplete="off"><button type="button" id="att" aria-label="Расм">📎</button><button type="button" id="mic" aria-label="Фиристодан ё сабти овоз">🎤</button></form>`;
-$('header b').textContent='@'+u.username;$('#back').onclick=()=>{stopRec(false);list()};$('#att').onclick=()=>rec?stopRec(false):$('#file').click();$('#mic').onclick=()=>rec?stopRec(true):$('#t').value.trim()?$('form').requestSubmit():startRec(u);$('#mic').onpointerdown=e=>{if($('#t').value.trim())e.preventDefault()};$('#t').oninput=icon;
+function chat(u){peer=u;A.innerHTML=`<header><button id="back" aria-label="Бозгашт">‹</button><b></b></header><div id="log"></div><p class="muted" id="err"></p><form class="send"><input id="file" type="file" accept="image/*" hidden><input id="t" placeholder="Паём нависед…" maxlength="2000" autocomplete="off"><button type="button" id="att" aria-label="Расм">📎</button><button type="button" id="mic" aria-label="Фиристодан ё сабти овоз"></button></form>`;
+$('header b').textContent='@'+u.username;$('#back').onclick=()=>{stopRec(false);list()};$('#att').onclick=()=>rec?stopRec(false):$('#file').click();const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
+mb.onclick=()=>{if(!rec&&typed())$('form').requestSubmit()};
+mb.onpointerdown=e=>{e.preventDefault();if(typed()||rec||e.button)return;mb.setPointerCapture(e.pointerId);x0=e.clientX;holding=true;startRec(u)};
+mb.onpointerup=e=>{if(!holding)return;holding=false;if(!rec)return;const short=Date.now()-rec.start<700,away=x0-e.clientX>80;
+if(short)rec.note='Тугмаро пахш карда нигоҳ доред.';stopRec(!short&&!away)};
+mb.onpointercancel=()=>{holding=false;stopRec(false)};mb.oncontextmenu=e=>e.preventDefault();icon();
+$('#t').oninput=icon;
 $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;say('Расм фиристода мешавад…');
 try{const blob=await shrink(f),path=`${me.id}/${u.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
 const up=await db.storage.from('chat').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;
@@ -65,21 +72,23 @@ function shrink(f){return new Promise((ok,no)=>{const i=new Image(),src=URL.crea
 i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);
 const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(src);c.toBlob(b=>b?ok(b):no(new Error('расм коркард нашуд')),'image/jpeg',0.75)};
 i.onerror=()=>{URL.revokeObjectURL(src);no(new Error('ин формати расм кушода намешавад'))};i.src=src})}
-let rec=null,asking=false;
-function icon(){const b=$('#mic');if(b)b.textContent=rec||$('#t').value.trim()?'➤':'🎤'}
+let rec=null,asking=false,holding=false;
+const svg=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const MIC=svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>'),SEND=svg('<path d="M3 11l18-8-8 18-2-8z"/>');
+function icon(){const b=$('#mic');if(b)b.innerHTML=!rec&&$('#t').value.trim()?SEND:MIC}
 function stopRec(send){if(!rec)return;rec.send=send;clearTimeout(rec.timer);if(rec.r.state!=='inactive')rec.r.stop()}
 async function startRec(u){if(asking)return;asking=true;let s;
 try{s=await navigator.mediaDevices.getUserMedia({audio:true})}catch(x){asking=false;return say('Ба микрофон иҷозат диҳед.')}
-asking=false;if(peer!==u||!$('#mic')){s.getTracks().forEach(t=>t.stop());return}
-const r=new MediaRecorder(s,{audioBitsPerSecond:24000}),parts=[],cur={r,send:false};rec=cur;
+asking=false;if(peer!==u||!$('#mic')||!holding){s.getTracks().forEach(t=>t.stop());return}
+const r=new MediaRecorder(s,{audioBitsPerSecond:24000}),parts=[],cur={r,send:false,start:Date.now(),note:''};rec=cur;
 r.ondataavailable=e=>parts.push(e.data);
-r.onstop=async()=>{s.getTracks().forEach(t=>t.stop());rec=null;const mic=$('#mic');if(mic){icon();mic.classList.remove('on');$('#att').textContent='📎';say('')}
+r.onstop=async()=>{s.getTracks().forEach(t=>t.stop());rec=null;const mic=$('#mic');if(mic){icon();mic.classList.remove('on');say(cur.note)}
 if(!cur.send)return;say('Паёми овозӣ фиристода мешавад…');
 try{const type=(r.mimeType||'audio/webm').split(';')[0],path=`${me.id}/${u.id}/${Date.now()}.${type.split('/')[1]}`;
 const up=await db.storage.from('chat').upload(path,new Blob(parts,{type}),{contentType:type});if(up.error)throw up.error;
 const q=await db.from('messages').insert({receiver:u.id,body:'🎤 Паёми овозӣ',audio:path});if(q.error)throw q.error;say('');load()}catch(x){say('Овоз нарафт: '+x.message)}};
 r.start();cur.timer=setTimeout(()=>stopRec(true),120000);
-icon();$('#mic').classList.add('on');$('#att').textContent='✖';say('Сабт шуда истодааст… ➤ фиристодан, ✖ бекор кардан')}
+icon();$('#mic').classList.add('on');say('Сабт… ангуштро бардоред, то равад. Ба чап кашед, то бекор шавад.')}
 async function load(){if(!peer)return;const p=peer.id;
 const {data,error}=await db.from('messages').select().or(`and(sender.eq.${me.id},receiver.eq.${p}),and(sender.eq.${p},receiver.eq.${me.id})`).order('id',{ascending:false}).limit(200);
 if(!peer||peer.id!==p)return;if(error)return say('Хато: '+error.message);const need=data.map(m=>m.image||m.audio).filter(k=>k&&!(urls.get(k)?.until>Date.now()));
