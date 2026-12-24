@@ -20,6 +20,7 @@ form.send{gap:6px}form.send button{padding:12px 13px;flex:none}form.send button.
 #mic{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:50%;width:50px;height:50px;display:flex;align-items:center;justify-content:center}#mic svg{pointer-events:none}form.send button.on{transform:scale(1.25)}form.send{align-items:center}
 .m.mine{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 header small{display:block;font-size:13px;font-weight:400;min-height:1.2em}.user.online .top b::after{content:' ●';color:#16a34a}
+.ava{flex:none;width:46px;height:46px;border-radius:50%;background:#0757ee;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;overflow:hidden;cursor:pointer;border:2px solid #fff}header .ava img,.ava img,.auth .ava img{width:100%;height:100%;margin:0;object-fit:cover}#pv .ava{width:120px;height:120px;font-size:48px;margin:auto}button.user{display:flex;gap:12px;align-items:center}.user>div{flex:1;min-width:0}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
@@ -40,7 +41,7 @@ function pick(id){A.innerHTML=`<form class="auth"><h2>Номи корбарӣ и
 $('form').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('profiles').insert({id,username:$('#u').value});
 if(error)return say(error.code==='23505'?'Ин ном банд аст.':'Хато: '+error.message);start(id)}}
 async function list(){peer=null;A.innerHTML=`<header><img src="icon-192.png" alt=""><b></b><button id="out">Баромадан</button></header><div class="pad"><input id="q" placeholder="Ҷустуҷӯи корбар…" autocapitalize="none"></div><div id="list"></div><p class="muted pad" id="err"></p>`;
-$('header b').textContent='@'+me.username;$('#out').onclick=async()=>{await db.removeAllChannels();await db.auth.signOut();auth()};$('#q').oninput=find;find()}
+$('header b').textContent=me.name||'@'+me.username;const mine=$('header img');const av=ava(me);av.onclick=profile;mine.replaceWith(av);$('header b').onclick=profile;$('#out').onclick=async()=>{await db.removeAllChannels();await db.auth.signOut();auth()};$('#q').oninput=find;find()}
 let seq=0;
 const when=s=>{const d=new Date(s);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru',{day:'2-digit',month:'2-digit'})};
 async function find(){if(peer||!$('#list'))return;const n=++seq,q=$('#q').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
@@ -53,10 +54,10 @@ const by=new Map(mine.data.filter(u=>u.username.includes(q)).map(u=>[u.id,u]));
 const chats=[...last.keys()].map(i=>by.get(i)).filter(Boolean);users=chats.concat(all.data.filter(u=>!last.has(u.id)));
 $('#list').textContent='';say(users.length?'':'Корбар ёфт нашуд.');
 users.forEach(u=>{const b=document.createElement('button'),x=last.get(u.id),top=document.createElement('span'),name=document.createElement('b'),time=document.createElement('small'),text=document.createElement('small');
-b.className='user';b.dataset.u=u.id;top.className='top';text.className='last';name.textContent='@'+u.username;time.textContent=x?when(x.created_at):'';
-text.textContent=x?(x.sender===me.id?'Шумо: ':'')+x.body:'Чатро оғоз кунед';top.append(name,time);const c=(m.data||[]).filter(y=>y.sender===u.id&&y.receiver===me.id&&y.read_at===null).length;if(c){const g=document.createElement('span');g.className='badge';g.textContent=c;time.append(' ',g)}b.append(top,text);b.onclick=()=>chat(u);$('#list').append(b)});status()}
+b.className='user';b.dataset.u=u.id;top.className='top';text.className='last';name.textContent=u.name||'@'+u.username;time.textContent=x?when(x.created_at):'';
+text.textContent=x?(x.sender===me.id?'Шумо: ':'')+x.body:'Чатро оғоз кунед';top.append(name,time);const c=(m.data||[]).filter(y=>y.sender===u.id&&y.receiver===me.id&&y.read_at===null).length;if(c){const g=document.createElement('span');g.className='badge';g.textContent=c;time.append(' ',g)}const box=document.createElement('div');box.append(top,text);b.append(ava(u),box);b.onclick=()=>chat(u);$('#list').append(b)});status()}
 function chat(u){peer=u;A.innerHTML=`<header><button id="back" aria-label="Бозгашт">‹</button><b></b></header><div id="log"></div><p class="muted" id="err"></p><form class="send"><input id="file" type="file" accept="image/*" hidden><input id="t" placeholder="Паём нависед…" maxlength="2000" autocomplete="off"><button type="button" id="att" aria-label="Расм">📎</button><button type="button" id="mic" aria-label="Фиристодан ё сабти овоз"></button></form>`;
-$('header b').textContent='@'+u.username;const st=document.createElement('small');st.id='st';$('header b').append(st);typingUntil=0;status();$('#back').onclick=()=>{stopRec(false);list()};$('#att').onclick=()=>rec?stopRec(false):$('#file').click();const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
+$('header b').textContent=u.name||'@'+u.username;$('header b').before(ava(u));const st=document.createElement('small');st.id='st';$('header b').append(st);typingUntil=0;status();$('#back').onclick=()=>{stopRec(false);list()};$('#att').onclick=()=>rec?stopRec(false):$('#file').click();const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
 mb.onclick=()=>{if(!rec&&typed())$('form').requestSubmit()};
 mb.onpointerdown=e=>{e.preventDefault();if(typed()||rec||e.button)return;mb.setPointerCapture(e.pointerId);x0=e.clientX;holding=true;startRec(u)};
 mb.onpointerup=e=>{if(!holding)return;holding=false;if(!rec)return;const short=Date.now()-rec.start<700,away=x0-e.clientX>80;
@@ -95,6 +96,14 @@ async function del(m){if(!confirm('Ин паём барои ҳарду тара�
 const {data,error}=await db.from('messages').delete().eq('id',m.id).select();
 if(error||!data.length)return say('Паём нест нашуд'+(error?': '+error.message:'.'));
 const file=m.image||m.audio;if(file)await db.storage.from('chat').remove([file]);say('');load()}
+const pub=p=>db.storage.from('avatars').getPublicUrl(p).data.publicUrl;
+function ava(u){const s=document.createElement('span');s.className='ava';if(u.avatar){const i=document.createElement('img');i.src=pub(u.avatar);i.alt='';s.append(i)}else s.textContent=(u.name||u.username)[0].toUpperCase();return s}
+function profile(){peer=null;A.innerHTML=`<header><button id="back" aria-label="Бозгашт">‹</button><b>Профил</b></header><form class="auth"><div id="pv"></div><button type="button" class="alt" id="ch">Расм интихоб кунед</button><input id="pf" type="file" accept="image/*" hidden><input id="nm" maxlength="40" placeholder="Номи шумо"><p class="muted" id="un"></p><button>Захира кардан</button><p class="muted" id="err"></p></form>`;
+let blob=null;$('#nm').value=me.name||'';$('#un').textContent='@'+me.username;$('#pv').append(ava(me));$('#back').onclick=list;$('#ch').onclick=()=>$('#pf').click();
+$('#pf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{blob=await shrink(f);const s=document.createElement('span'),i=document.createElement('img');s.className='ava';i.src=URL.createObjectURL(blob);s.append(i);$('#pv').replaceChildren(s)}catch(x){say(x.message)}};
+$('form').onsubmit=async e=>{e.preventDefault();say('Захира мешавад…');try{const change={name:$('#nm').value.trim()||null},old=me.avatar;
+if(blob){change.avatar=`${me.id}/${Date.now()}.jpg`;const up=await db.storage.from('avatars').upload(change.avatar,blob,{contentType:'image/jpeg'});if(up.error)throw up.error}
+const r=await db.from('profiles').update(change).eq('id',me.id).select().single();if(r.error)throw r.error;me=r.data;if(blob&&old)await db.storage.from('avatars').remove([old]);list()}catch(x){say('Захира нашуд: '+x.message)}}}
 async function load(){if(!peer)return;const p=peer.id;
 const {data,error}=await db.from('messages').select().or(`and(sender.eq.${me.id},receiver.eq.${p}),and(sender.eq.${p},receiver.eq.${me.id})`).order('id',{ascending:false}).limit(200);
 if(!peer||peer.id!==p)return;if(error)return say('Хато: '+error.message);const need=data.map(m=>m.image||m.audio).filter(k=>k&&!(urls.get(k)?.until>Date.now()));
