@@ -19,6 +19,7 @@ form.send{gap:6px}form.send button{padding:12px 13px;flex:none}form.send button.
 #mic{min-width:50px}
 #mic{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:50%;width:50px;height:50px;display:flex;align-items:center;justify-content:center}#mic svg{pointer-events:none}form.send button.on{transform:scale(1.25)}form.send{align-items:center}
 .m.mine{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+header small{display:block;font-size:13px;font-weight:400;min-height:1.2em}.user.online .top b::after{content:' ●';color:#16a34a}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
@@ -52,16 +53,16 @@ const by=new Map(mine.data.filter(u=>u.username.includes(q)).map(u=>[u.id,u]));
 const chats=[...last.keys()].map(i=>by.get(i)).filter(Boolean);users=chats.concat(all.data.filter(u=>!last.has(u.id)));
 $('#list').textContent='';say(users.length?'':'Корбар ёфт нашуд.');
 users.forEach(u=>{const b=document.createElement('button'),x=last.get(u.id),top=document.createElement('span'),name=document.createElement('b'),time=document.createElement('small'),text=document.createElement('small');
-b.className='user';top.className='top';text.className='last';name.textContent='@'+u.username;time.textContent=x?when(x.created_at):'';
-text.textContent=x?(x.sender===me.id?'Шумо: ':'')+x.body:'Чатро оғоз кунед';top.append(name,time);const c=(m.data||[]).filter(y=>y.sender===u.id&&y.receiver===me.id&&y.read_at===null).length;if(c){const g=document.createElement('span');g.className='badge';g.textContent=c;time.append(' ',g)}b.append(top,text);b.onclick=()=>chat(u);$('#list').append(b)})}
+b.className='user';b.dataset.u=u.id;top.className='top';text.className='last';name.textContent='@'+u.username;time.textContent=x?when(x.created_at):'';
+text.textContent=x?(x.sender===me.id?'Шумо: ':'')+x.body:'Чатро оғоз кунед';top.append(name,time);const c=(m.data||[]).filter(y=>y.sender===u.id&&y.receiver===me.id&&y.read_at===null).length;if(c){const g=document.createElement('span');g.className='badge';g.textContent=c;time.append(' ',g)}b.append(top,text);b.onclick=()=>chat(u);$('#list').append(b)});status()}
 function chat(u){peer=u;A.innerHTML=`<header><button id="back" aria-label="Бозгашт">‹</button><b></b></header><div id="log"></div><p class="muted" id="err"></p><form class="send"><input id="file" type="file" accept="image/*" hidden><input id="t" placeholder="Паём нависед…" maxlength="2000" autocomplete="off"><button type="button" id="att" aria-label="Расм">📎</button><button type="button" id="mic" aria-label="Фиристодан ё сабти овоз"></button></form>`;
-$('header b').textContent='@'+u.username;$('#back').onclick=()=>{stopRec(false);list()};$('#att').onclick=()=>rec?stopRec(false):$('#file').click();const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
+$('header b').textContent='@'+u.username;const st=document.createElement('small');st.id='st';$('header b').append(st);typingUntil=0;status();$('#back').onclick=()=>{stopRec(false);list()};$('#att').onclick=()=>rec?stopRec(false):$('#file').click();const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
 mb.onclick=()=>{if(!rec&&typed())$('form').requestSubmit()};
 mb.onpointerdown=e=>{e.preventDefault();if(typed()||rec||e.button)return;mb.setPointerCapture(e.pointerId);x0=e.clientX;holding=true;startRec(u)};
 mb.onpointerup=e=>{if(!holding)return;holding=false;if(!rec)return;const short=Date.now()-rec.start<700,away=x0-e.clientX>80;
 if(short)rec.note='Тугмаро пахш карда нигоҳ доред.';stopRec(!short&&!away)};
 mb.onpointercancel=()=>{holding=false;stopRec(false)};mb.oncontextmenu=e=>e.preventDefault();icon();
-$('#t').oninput=icon;
+$('#t').oninput=()=>{icon();typing()};
 $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;say('Расм фиристода мешавад…');
 try{const blob=await shrink(f),path=`${me.id}/${u.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
 const up=await db.storage.from('chat').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;
@@ -108,7 +109,16 @@ else if(voice){const au=document.createElement('audio');au.controls=true;au.prel
 const t=document.createElement('small');t.textContent=stamp;d.append(t);L.append(d)});if(added)L.scrollTop=L.scrollHeight;
 if(!document.hidden&&data.some(m=>m.receiver===me.id&&m.read_at===null))await db.from('messages').update({read_at:new Date().toISOString()}).eq('sender',p).eq('receiver',me.id).is('read_at',null)}
 function refresh(){peer?load():find()}
-function listen(){db.removeAllChannels().then(()=>db.channel('msg').on('postgres_changes',{event:'*',schema:'public',table:'messages'},refresh).subscribe(s=>{if(s==='SUBSCRIBED')refresh()}))}
+let live=null,typingUntil=0,sentTyping=0;
+const isOnline=id=>!!live&&!!live.presenceState()[id];
+function status(){A.querySelectorAll('[data-u]').forEach(n=>n.classList.toggle('online',isOnline(n.dataset.u)));
+const e=$('#st');if(e&&peer)e.textContent=Date.now()<typingUntil?'менависад…':isOnline(peer.id)?'онлайн':''}
+function typing(){if(!live||!peer||!$('#t').value||Date.now()-sentTyping<2000)return;sentTyping=Date.now();live.send({type:'broadcast',event:'typing',payload:{from:me.id,to:peer.id}})}
+function presence(){const c=db.channel('online',{config:{presence:{key:me.id}}});live=c;
+c.on('presence',{event:'sync'},status).on('broadcast',{event:'typing'},({payload:p})=>{if(p.to!==me.id||!peer||p.from!==peer.id)return;typingUntil=Date.now()+3000;status();setTimeout(status,3100)})
+.subscribe(s=>{if(s==='SUBSCRIBED'&&!document.hidden)c.track({at:Date.now()})})}
+document.addEventListener('visibilitychange',()=>{if(live&&me)document.hidden?live.untrack():live.track({at:Date.now()})});
+function listen(){db.removeAllChannels().then(()=>presence()||db.channel('msg').on('postgres_changes',{event:'*',schema:'public',table:'messages'},refresh).subscribe(s=>{if(s==='SUBSCRIBED')refresh()}))}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)refresh()});
 db.auth.getSession().then(({data})=>data.session?start(data.session.user.id):auth());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
