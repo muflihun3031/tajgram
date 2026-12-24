@@ -99,7 +99,9 @@ const file=m.image||m.audio;if(file)await db.storage.from('chat').remove([file])
 const pub=p=>db.storage.from('avatars').getPublicUrl(p).data.publicUrl;
 function ava(u){const s=document.createElement('span');s.className='ava';if(u.avatar){const i=document.createElement('img');i.src=pub(u.avatar);i.alt='';s.append(i)}else s.textContent=(u.name||u.username)[0].toUpperCase();return s}
 function profile(){peer=null;A.innerHTML=`<header><button id="back" aria-label="Бозгашт">‹</button><b>Профил</b></header><form class="auth"><div id="pv"></div><button type="button" class="alt" id="ch">Расм интихоб кунед</button><input id="pf" type="file" accept="image/*" hidden><input id="nm" maxlength="40" placeholder="Номи шумо"><p class="muted" id="un"></p><button>Захира кардан</button><p class="muted" id="err"></p></form>`;
-let blob=null;$('#nm').value=me.name||'';$('#un').textContent='@'+me.username;$('#pv').append(ava(me));$('#back').onclick=list;$('#ch').onclick=()=>$('#pf').click();
+let blob=null;const nb=document.createElement('button');nb.type='button';nb.className='alt';
+const label=()=>nb.textContent=window.Notification&&Notification.permission==='granted'?'🔔 Огоҳинома фаъол аст':'🔔 Фаъол кардани огоҳинома';label();$('#ch').after(nb);
+nb.onclick=async()=>{if(!window.Notification)return say('Ин браузер огоҳиномаро дастгирӣ намекунад.');const p=await Notification.requestPermission();label();say(p==='granted'?'':'Иҷозат дода нашуд. Онро дар танзимоти телефон фаъол кунед.')};$('#nm').value=me.name||'';$('#un').textContent='@'+me.username;$('#pv').append(ava(me));$('#back').onclick=list;$('#ch').onclick=()=>$('#pf').click();
 $('#pf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{blob=await shrink(f);const s=document.createElement('span'),i=document.createElement('img');s.className='ava';i.src=URL.createObjectURL(blob);s.append(i);$('#pv').replaceChildren(s)}catch(x){say(x.message)}};
 $('form').onsubmit=async e=>{e.preventDefault();say('Захира мешавад…');try{const change={name:$('#nm').value.trim()||null},old=me.avatar;
 if(blob){change.avatar=`${me.id}/${Date.now()}.jpg`;const up=await db.storage.from('avatars').upload(change.avatar,blob,{contentType:'image/jpeg'});if(up.error)throw up.error}
@@ -127,7 +129,11 @@ function presence(){const c=db.channel('online',{config:{presence:{key:me.id}}})
 c.on('presence',{event:'sync'},status).on('broadcast',{event:'typing'},({payload:p})=>{if(p.to!==me.id||!peer||p.from!==peer.id)return;typingUntil=Date.now()+3000;status();setTimeout(status,3100)})
 .subscribe(s=>{if(s==='SUBSCRIBED'&&!document.hidden)c.track({at:Date.now()})})}
 document.addEventListener('visibilitychange',()=>{if(live&&me)document.hidden?live.untrack():live.track({at:Date.now()})});
-function listen(){db.removeAllChannels().then(()=>presence()||db.channel('msg').on('postgres_changes',{event:'*',schema:'public',table:'messages'},refresh).subscribe(s=>{if(s==='SUBSCRIBED')refresh()}))}
+async function notify(e){const m=e.new;if(e.eventType!=='INSERT'||!me||m.receiver!==me.id||(!document.hidden&&peer&&peer.id===m.sender))return;
+if(!window.Notification||Notification.permission!=='granted'||!navigator.serviceWorker)return;
+const {data}=await db.from('profiles').select().eq('id',m.sender).maybeSingle();const reg=await navigator.serviceWorker.ready;
+reg.showNotification(data?(data.name||'@'+data.username):'Tajgram',{body:m.body,icon:'icon-192.png',tag:m.sender,renotify:true,vibrate:[200,100,200]})}
+function listen(){db.removeAllChannels().then(()=>presence()||db.channel('msg').on('postgres_changes',{event:'*',schema:'public',table:'messages'},p=>{notify(p);refresh()}).subscribe(s=>{if(s==='SUBSCRIBED')refresh()}))}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)refresh()});
 db.auth.getSession().then(({data})=>data.session?start(data.session.user.id):auth());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
