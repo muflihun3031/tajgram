@@ -36,12 +36,12 @@ if(error)return say('Хато: '+error.message);if(!data.session)return say('Ema
 $('form').onsubmit=e=>{e.preventDefault();go(false)};$('#up').onclick=()=>go(true)}
 async function start(id){const {data,error}=await db.from('profiles').select().eq('id',id).maybeSingle();
 if(error){A.innerHTML='<p class="auth" id="err"></p>';return say('Хато: '+error.message)}
-if(!data)return pick(id);me=data;listen();list()}
+if(!data)return pick(id);me=data;listen();list();subscribe()}
 function pick(id){A.innerHTML=`<form class="auth"><h2>Номи корбарӣ интихоб кунед</h2><input id="u" placeholder="масалан ali_95" pattern="[a-z0-9_]{3,20}" autocapitalize="none" required><p class="muted">3–20 ҳарфи хурди лотинӣ, рақам ё _</p><button>Захира кардан</button><p class="muted" id="err"></p></form>`;
 $('form').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('profiles').insert({id,username:$('#u').value});
 if(error)return say(error.code==='23505'?'Ин ном банд аст.':'Хато: '+error.message);start(id)}}
 async function list(){peer=null;A.innerHTML=`<header><img src="icon-192.png" alt=""><b></b><button id="out">Баромадан</button></header><div class="pad"><input id="q" placeholder="Ҷустуҷӯи корбар…" autocapitalize="none"></div><div id="list"></div><p class="muted pad" id="err"></p>`;
-$('header b').textContent=me.name||'@'+me.username;const mine=$('header img');const av=ava(me);av.onclick=profile;mine.replaceWith(av);$('header b').onclick=profile;$('#out').onclick=async()=>{await db.removeAllChannels();await db.auth.signOut();auth()};$('#q').oninput=find;find()}
+$('header b').textContent=me.name||'@'+me.username;const mine=$('header img');const av=ava(me);av.onclick=profile;mine.replaceWith(av);$('header b').onclick=profile;$('#out').onclick=async()=>{await unsubscribe();await db.removeAllChannels();await db.auth.signOut();auth()};$('#q').oninput=find;find()}
 let seq=0;
 const when=s=>{const d=new Date(s);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru',{day:'2-digit',month:'2-digit'})};
 async function find(){if(peer||!$('#list'))return;const n=++seq,q=$('#q').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
@@ -67,9 +67,9 @@ $('#t').oninput=()=>{icon();typing()};
 $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;say('Расм фиристода мешавад…');
 try{const blob=await shrink(f),path=`${me.id}/${u.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
 const up=await db.storage.from('chat').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;
-const r=await db.from('messages').insert({receiver:u.id,body:'📷 Расм',image:path});if(r.error)throw r.error;say('');load()}catch(x){say('Расм нарафт: '+x.message)}};
+const r=await db.from('messages').insert({receiver:u.id,body:'📷 Расм',image:path}).select('id').single();if(r.error)throw r.error;push(r.data.id);say('');load()}catch(x){say('Расм нарафт: '+x.message)}};
 $('form').onsubmit=async e=>{e.preventDefault();const i=$('#t'),body=i.value.trim();if(!body)return;i.value='';icon();
-const {error}=await db.from('messages').insert({receiver:u.id,body});if(error){i.value=body;icon();return say('Паём нарафт: '+error.message)}say('');load()};load()}
+const {data,error}=await db.from('messages').insert({receiver:u.id,body}).select('id').single();if(error){i.value=body;icon();return say('Паём нарафт: '+error.message)}say('');push(data.id);load()};load()}
 const urls=new Map();
 function shrink(f){return new Promise((ok,no)=>{const i=new Image(),src=URL.createObjectURL(f);
 i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);
@@ -89,7 +89,7 @@ r.onstop=async()=>{s.getTracks().forEach(t=>t.stop());rec=null;const mic=$('#mic
 if(!cur.send)return;say('Паёми овозӣ фиристода мешавад…');
 try{const type=(r.mimeType||'audio/webm').split(';')[0],path=`${me.id}/${u.id}/${Date.now()}.${type.split('/')[1]}`;
 const up=await db.storage.from('chat').upload(path,new Blob(parts,{type}),{contentType:type});if(up.error)throw up.error;
-const q=await db.from('messages').insert({receiver:u.id,body:'🎤 Паёми овозӣ',audio:path});if(q.error)throw q.error;say('');load()}catch(x){say('Овоз нарафт: '+x.message)}};
+const q=await db.from('messages').insert({receiver:u.id,body:'🎤 Паёми овозӣ',audio:path}).select('id').single();if(q.error)throw q.error;push(q.data.id);say('');load()}catch(x){say('Овоз нарафт: '+x.message)}};
 r.start();cur.timer=setTimeout(()=>stopRec(true),120000);
 icon();$('#mic').classList.add('on');say('Сабт… ангуштро бардоред, то равад. Ба чап кашед, то бекор шавад.')}
 async function del(m){if(!confirm('Ин паём барои ҳарду тараф нест шавад?'))return;
@@ -101,7 +101,7 @@ function ava(u){const s=document.createElement('span');s.className='ava';if(u.av
 function profile(){peer=null;A.innerHTML=`<header><button id="back" aria-label="Бозгашт">‹</button><b>Профил</b></header><form class="auth"><div id="pv"></div><button type="button" class="alt" id="ch">Расм интихоб кунед</button><input id="pf" type="file" accept="image/*" hidden><input id="nm" maxlength="40" placeholder="Номи шумо"><p class="muted" id="un"></p><button>Захира кардан</button><p class="muted" id="err"></p></form>`;
 let blob=null;const nb=document.createElement('button');nb.type='button';nb.className='alt';
 const label=()=>nb.textContent=window.Notification&&Notification.permission==='granted'?'🔔 Огоҳинома фаъол аст':'🔔 Фаъол кардани огоҳинома';label();$('#ch').after(nb);
-nb.onclick=async()=>{if(!window.Notification)return say('Ин браузер огоҳиномаро дастгирӣ намекунад.');const p=await Notification.requestPermission();label();say(p==='granted'?'':'Иҷозат дода нашуд. Онро дар танзимоти телефон фаъол кунед.')};$('#nm').value=me.name||'';$('#un').textContent='@'+me.username;$('#pv').append(ava(me));$('#back').onclick=list;$('#ch').onclick=()=>$('#pf').click();
+nb.onclick=async()=>{if(!window.Notification)return say('Ин браузер огоҳиномаро дастгирӣ намекунад.');const p=await Notification.requestPermission();label();if(p==='granted'){say('');return subscribe()}say('Иҷозат дода нашуд. Онро дар танзимоти телефон фаъол кунед.')};$('#nm').value=me.name||'';$('#un').textContent='@'+me.username;$('#pv').append(ava(me));$('#back').onclick=list;$('#ch').onclick=()=>$('#pf').click();
 $('#pf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{blob=await shrink(f);const s=document.createElement('span'),i=document.createElement('img');s.className='ava';i.src=URL.createObjectURL(blob);s.append(i);$('#pv').replaceChildren(s)}catch(x){say(x.message)}};
 $('form').onsubmit=async e=>{e.preventDefault();say('Захира мешавад…');try{const change={name:$('#nm').value.trim()||null},old=me.avatar;
 if(blob){change.avatar=`${me.id}/${Date.now()}.jpg`;const up=await db.storage.from('avatars').upload(change.avatar,blob,{contentType:'image/jpeg'});if(up.error)throw up.error}
@@ -129,11 +129,13 @@ function presence(){const c=db.channel('online',{config:{presence:{key:me.id}}})
 c.on('presence',{event:'sync'},status).on('broadcast',{event:'typing'},({payload:p})=>{if(p.to!==me.id||!peer||p.from!==peer.id)return;typingUntil=Date.now()+3000;status();setTimeout(status,3100)})
 .subscribe(s=>{if(s==='SUBSCRIBED'&&!document.hidden)c.track({at:Date.now()})})}
 document.addEventListener('visibilitychange',()=>{if(live&&me)document.hidden?live.untrack():live.track({at:Date.now()})});
-async function notify(e){const m=e.new;if(e.eventType!=='INSERT'||!me||m.receiver!==me.id||(!document.hidden&&peer&&peer.id===m.sender))return;
-if(!window.Notification||Notification.permission!=='granted'||!navigator.serviceWorker)return;
-const {data}=await db.from('profiles').select().eq('id',m.sender).maybeSingle();const reg=await navigator.serviceWorker.ready;
-reg.showNotification(data?(data.name||'@'+data.username):'Tajgram',{body:m.body,icon:'icon-192.png',tag:m.sender,renotify:true,vibrate:[200,100,200]})}
-function listen(){db.removeAllChannels().then(()=>presence()||db.channel('msg').on('postgres_changes',{event:'*',schema:'public',table:'messages'},p=>{notify(p);refresh()}).subscribe(s=>{if(s==='SUBSCRIBED')refresh()}))}
+const VAPID='BGgAelpxJwSsSzBmKiRdrdKPmEYWQypDLZlfxgNeTG63JexmRLuuT6WwPf782avwLZdpSQ-6rCLUwuI9UXBs0Zg';
+async function subscribe(){if(!window.PushManager||!window.Notification||Notification.permission!=='granted')return;
+try{const reg=await navigator.serviceWorker.ready;const s=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:VAPID});
+const {error}=await db.rpc('save_push',{s:s.toJSON()});if(error)throw error}catch(x){say('Огоҳинома сабт нашуд: '+x.message)}}
+async function unsubscribe(){try{const reg=await navigator.serviceWorker.getRegistration();const s=await reg?.pushManager.getSubscription();if(!s)return;await db.rpc('drop_push',{e:s.endpoint});await s.unsubscribe()}catch(x){}}
+async function push(id){const {error}=await db.functions.invoke('clever-processor',{body:{id}});if(error)say('Паём рафт, вале огоҳинома нарафт: '+error.message)}
+function listen(){db.removeAllChannels().then(()=>presence()||db.channel('msg').on('postgres_changes',{event:'*',schema:'public',table:'messages'},refresh).subscribe(s=>{if(s==='SUBSCRIBED')refresh()}))}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)refresh()});
 db.auth.getSession().then(({data})=>data.session?start(data.session.user.id):auth());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
