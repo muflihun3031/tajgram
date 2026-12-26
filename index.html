@@ -126,8 +126,12 @@ const svg=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke
 const MIC=svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>'),SEND=svg('<path d="M3 11l18-8-8 18-2-8z"/>');
 function icon(){const b=$('#mic');if(b)b.innerHTML=!rec&&$('#t').value.trim()?SEND:MIC}
 function stopRec(send){if(!rec)return;rec.send=send;clearTimeout(rec.timer);if(rec.r.state!=='inactive')rec.r.stop()}
+async function micStream(){const md=navigator.mediaDevices,s=await md.getUserMedia({audio:true});
+try{const mics=(await md.enumerateDevices()).filter(d=>d.kind==='audioinput'),phone=mics.find(d=>/speakerphone/i.test(d.label));
+if(phone&&mics.some(d=>/bluetooth/i.test(d.label))){s.getTracks().forEach(t=>t.stop());return await md.getUserMedia({audio:{deviceId:{exact:phone.deviceId}}})}}catch(x){return md.getUserMedia({audio:true})}
+return s}
 async function startRec(u){if(asking)return;asking=true;let s;
-try{s=await navigator.mediaDevices.getUserMedia({audio:true})}catch(x){asking=false;return say('Ба микрофон иҷозат диҳед.')}
+try{s=await micStream()}catch(x){asking=false;return say('Ба микрофон иҷозат диҳед.')}
 asking=false;if((u.group?gid!==u.id:peer!==u)||!$('#mic')||!holding){s.getTracks().forEach(t=>t.stop());return}
 const r=new MediaRecorder(s,{audioBitsPerSecond:24000}),parts=[],cur={r,send:false,start:Date.now(),note:''};rec=cur;
 r.ondataavailable=e=>parts.push(e.data);
