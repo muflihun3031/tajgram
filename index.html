@@ -21,6 +21,7 @@ form.send{gap:6px}form.send button{padding:12px 13px;flex:none}form.send button.
 .m.mine{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 header small{display:block;font-size:13px;font-weight:400;min-height:1.2em}.user.online .top b::after{content:' ●';color:#16a34a}
 .ava{flex:none;width:46px;height:46px;border-radius:50%;background:#0757ee;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;overflow:hidden;cursor:pointer;border:2px solid #fff}header .ava img,.ava img,.auth .ava img{width:100%;height:100%;margin:0;object-fit:cover}#pv .ava{width:120px;height:120px;font-size:48px;margin:auto}button.user{display:flex;gap:12px;align-items:center}.user>div{flex:1;min-width:0}
+#call{position:fixed;inset:0;z-index:20;background:linear-gradient(160deg,#06aeea,#0757ee 55%,#141a8f);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}#call div{display:flex;gap:18px;margin-top:40px}#call button{padding:16px 26px;border-radius:40px}#call .yes{background:#16a34a}#call .no{background:#d92d20}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
@@ -41,7 +42,7 @@ function pick(id){A.innerHTML=`<form class="auth"><h2>Номи корбарӣ и
 $('form').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('profiles').insert({id,username:$('#u').value});
 if(error)return say(error.code==='23505'?'Ин ном банд аст.':'Хато: '+error.message);start(id)}}
 async function list(){peer=null;A.innerHTML=`<header><img src="icon-192.png" alt=""><b></b><button id="out">Баромадан</button></header><div class="pad"><input id="q" placeholder="Ҷустуҷӯи корбар…" autocapitalize="none"></div><div id="list"></div><p class="muted pad" id="err"></p>`;
-$('header b').textContent=me.name||'@'+me.username;const mine=$('header img');const av=ava(me);av.onclick=profile;mine.replaceWith(av);$('header b').onclick=profile;$('#out').onclick=async()=>{await unsubscribe();await db.removeAllChannels();await db.auth.signOut();auth()};$('#q').oninput=find;find()}
+$('header b').textContent=me.name||'@'+me.username;const mine=$('header img');const av=ava(me);av.onclick=profile;mine.replaceWith(av);$('header b').onclick=profile;$('#out').onclick=async()=>{hangup(true);await unsubscribe();await db.removeAllChannels();await db.auth.signOut();auth()};$('#q').oninput=find;find()}
 let seq=0;
 const when=s=>{const d=new Date(s);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru',{day:'2-digit',month:'2-digit'})};
 async function find(){if(peer||!$('#list'))return;const n=++seq,q=$('#q').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
@@ -57,7 +58,7 @@ users.forEach(u=>{const b=document.createElement('button'),x=last.get(u.id),top=
 b.className='user';b.dataset.u=u.id;top.className='top';text.className='last';name.textContent=u.name||'@'+u.username;time.textContent=x?when(x.created_at):'';
 text.textContent=x?(x.sender===me.id?'Шумо: ':'')+x.body:'Чатро оғоз кунед';top.append(name,time);const c=(m.data||[]).filter(y=>y.sender===u.id&&y.receiver===me.id&&y.read_at===null).length;if(c){const g=document.createElement('span');g.className='badge';g.textContent=c;time.append(' ',g)}const box=document.createElement('div');box.append(top,text);b.append(ava(u),box);b.onclick=()=>chat(u);$('#list').append(b)});status()}
 function chat(u){peer=u;A.innerHTML=`<header><button id="back" aria-label="Бозгашт">‹</button><b></b></header><div id="log"></div><p class="muted" id="err"></p><form class="send"><input id="file" type="file" accept="image/*" hidden><input id="t" placeholder="Паём нависед…" maxlength="2000" autocomplete="off"><button type="button" id="att" aria-label="Расм">📎</button><button type="button" id="mic" aria-label="Фиристодан ё сабти овоз"></button></form>`;
-$('header b').textContent=u.name||'@'+u.username;$('header b').before(ava(u));const st=document.createElement('small');st.id='st';$('header b').append(st);typingUntil=0;status();$('#back').onclick=()=>{stopRec(false);list()};$('#att').onclick=()=>rec?stopRec(false):$('#file').click();const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
+$('header b').textContent=u.name||'@'+u.username;$('header b').before(ava(u));const cb=document.createElement('button');cb.textContent='📞';cb.setAttribute('aria-label','Занги овозӣ');cb.onclick=()=>startCall(u);$('header').append(cb);const st=document.createElement('small');st.id='st';$('header b').append(st);typingUntil=0;status();$('#back').onclick=()=>{stopRec(false);list()};$('#att').onclick=()=>rec?stopRec(false):$('#file').click();const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
 mb.onclick=()=>{if(!rec&&typed())$('form').requestSubmit()};
 mb.onpointerdown=e=>{e.preventDefault();if(typed()||rec||e.button)return;mb.setPointerCapture(e.pointerId);x0=e.clientX;holding=true;startRec(u)};
 mb.onpointerup=e=>{if(!holding)return;holding=false;if(!rec)return;const short=Date.now()-rec.start<700,away=x0-e.clientX>80;
@@ -135,7 +136,39 @@ try{const reg=await navigator.serviceWorker.ready;const s=await reg.pushManager.
 const {error}=await db.rpc('save_push',{s:s.toJSON()});if(error)throw error}catch(x){say('Огоҳинома сабт нашуд: '+x.message)}}
 async function unsubscribe(){try{const reg=await navigator.serviceWorker.getRegistration();const s=await reg?.pushManager.getSubscription();if(!s)return;await db.rpc('drop_push',{e:s.endpoint});await s.unsubscribe()}catch(x){}}
 async function push(id){const {error}=await db.functions.invoke('clever-processor',{body:{id}});if(error)say('Паём рафт, вале огоҳинома нарафт: '+error.message)}
-function listen(){db.removeAllChannels().then(()=>presence()||db.channel('msg').on('postgres_changes',{event:'*',schema:'public',table:'messages'},refresh).subscribe(s=>{if(s==='SUBSCRIBED')refresh()}))}
+let call=null;
+const sig=(to,kind,data)=>db.from('call_signals').insert({receiver:to,kind,data});
+function callBox(name,status,buttons){let b=document.getElementById('call');if(!b){b=document.createElement('div');b.id='call';document.body.append(b)}
+b.replaceChildren();const n=document.createElement('h2'),s=document.createElement('p'),row=document.createElement('div');n.textContent=name;s.id='cs';s.textContent=status;
+buttons.forEach(([text,cls,fn])=>{const x=document.createElement('button');x.textContent=text;x.className=cls;x.onclick=fn;row.append(x)});b.append(n,s,row)}
+const callStatus=t=>{const e=document.getElementById('cs');if(e)e.textContent=t};
+function hangup(send,note){const c=call;if(!c)return;call=null;clearTimeout(c.timer);if(send)sig(c.id,'end',{cid:c.cid}).then(()=>{});
+c.stream?.getTracks().forEach(t=>t.stop());c.pc?.close();document.getElementById('call')?.remove();if(note)say(note)}
+const red=()=>['Қатъ кардан','no',()=>hangup(true)];
+async function connect(c){const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+if(call!==c){stream.getTracks().forEach(t=>t.stop());return}c.stream=stream;
+const pc=c.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+pc.ontrack=e=>{const a=document.createElement('audio');a.autoplay=true;a.srcObject=e.streams[0];document.getElementById('call')?.append(a)};
+pc.onconnectionstatechange=()=>{if(call!==c)return;if(pc.connectionState==='connected'){clearTimeout(c.timer);callStatus('Гуфтугӯ идома дорад')}if(pc.connectionState==='failed')hangup(true,'Занг пайваст нашуд.')};return pc}
+const gathered=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();setTimeout(ok,3000);pc.addEventListener('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&ok())});
+async function startCall(u){if(call)return;const c=call={id:u.id,cid:String(Date.now())+Math.random().toString(36).slice(2)};
+callBox(u.name||'@'+u.username,'Занг меравад…',[red()]);c.timer=setTimeout(()=>hangup(true,'Ҷавоб нашуд.'),45000);
+try{const pc=await connect(c);if(!pc)return;await pc.setLocalDescription(await pc.createOffer());await gathered(pc);if(call!==c)return;
+const r=await sig(u.id,'offer',{cid:c.cid,sdp:pc.localDescription});if(r.error)throw r.error;
+const m=await db.from('messages').insert({receiver:u.id,body:'📞 Занги овозӣ'}).select('id').single();if(m.data){push(m.data.id);load()}}catch(x){if(call===c)hangup(false,'Занг нашуд: '+x.message)}}
+async function ring(row){const d=row.data;if(call){if(call.cid!==d.cid)sig(row.sender,'end',{cid:d.cid}).then(()=>{});return}
+const c=call={id:row.sender,cid:d.cid};c.timer=setTimeout(()=>hangup(false),45000);
+const {data:u}=await db.from('profiles').select().eq('id',row.sender).maybeSingle();if(call!==c)return;
+callBox(u?(u.name||'@'+u.username):'Tajgram','Занги воридшаванда…',[['Қабул','yes',async()=>{callBox(document.querySelector('#call h2').textContent,'Пайваст мешавад…',[red()]);
+try{const pc=await connect(c);if(!pc)return;await pc.setRemoteDescription(d.sdp);await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);if(call!==c)return;
+const r=await sig(c.id,'answer',{cid:c.cid,sdp:pc.localDescription});if(r.error)throw r.error}catch(x){if(call===c)hangup(true,'Занг нашуд: '+x.message)}}],['Рад','no',()=>hangup(true)]])}
+function onSignal({new:row}){const d=row.data;if(row.kind==='offer')return ring(row);if(!call||call.cid!==d.cid||call.id!==row.sender)return;
+if(row.kind==='end')hangup(false,'Занг анҷом ёфт.');else if(call.pc)call.pc.setRemoteDescription(d.sdp).catch(()=>hangup(true,'Занг пайваст нашуд.'))}
+async function missed(){const {data}=await db.from('call_signals').select().eq('receiver',me.id).gt('created_at',new Date(Date.now()-40000).toISOString()).order('id');
+const o=data?.filter(r=>r.kind==='offer').pop();if(o&&!data.some(r=>r.kind==='end'&&r.data.cid===o.data.cid))ring(o)}
+function callListen(){db.channel('calls').on('postgres_changes',{event:'INSERT',schema:'public',table:'call_signals',filter:'receiver=eq.'+me.id},onSignal).subscribe(s=>{if(s==='SUBSCRIBED')missed()})}
+window.addEventListener('pagehide',()=>hangup(true));
+function listen(){db.removeAllChannels().then(()=>presence()||callListen()||db.channel('msg').on('postgres_changes',{event:'*',schema:'public',table:'messages'},refresh).subscribe(s=>{if(s==='SUBSCRIBED')refresh()}))}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)refresh()});
 db.auth.getSession().then(({data})=>data.session?start(data.session.user.id):auth());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
