@@ -39,15 +39,17 @@ let me=null,peer=null,users=[];
 const say=t=>{const e=$('#err');if(e)e.textContent=t};
 function auth(){me=peer=null;A.innerHTML=`<form class="auth"><img src="icon-192.png" alt=""><h2>Tajgram</h2><input id="e" type="email" placeholder="Email" required><input id="p" type="password" placeholder="Парол (камаш 6 аломат)" minlength="6" required><button>Даромадан</button><button type="button" class="alt" id="up">Сабти ном</button><p class="muted" id="err"></p></form>`;
 const go=async isNew=>{if(!$('form').reportValidity())return;say('Интизор шавед…');const c={email:$('#e').value.trim(),password:$('#p').value};
-const {data,error}=isNew?await db.auth.signUp(c):await db.auth.signInWithPassword(c);
+const {data,error}=isNew?await db.auth.signUp({...c,options:{emailRedirectTo:'https://muflihun3031.github.io/tajgram/'}}):await db.auth.signInWithPassword(c);
 if(error)return say('Хато: '+error.message);if(!data.session)return say('Email-и худро тасдиқ кунед.');start(data.session.user.id)};
 $('form').onsubmit=e=>{e.preventDefault();go(false)};$('#up').onclick=()=>go(true)}
 async function start(id){const {data,error}=await db.from('profiles').select().eq('id',id).maybeSingle();
 if(error){A.innerHTML='<p class="auth" id="err"></p>';return say('Хато: '+error.message)}
 if(!data)return pick(id);me=data;listen();list();subscribe()}
 function pick(id){A.innerHTML=`<form class="auth"><h2>Номи корбарӣ интихоб кунед</h2><input id="u" placeholder="масалан ali_95" pattern="[a-z0-9_]{3,20}" autocapitalize="none" required><p class="muted">3–20 ҳарфи хурди лотинӣ, рақам ё _</p><button>Захира кардан</button><p class="muted" id="err"></p></form>`;
-$('form').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('profiles').insert({id,username:$('#u').value});
-if(error)return say(error.code==='23505'?'Ин ном банд аст.':'Хато: '+error.message);start(id)}}
+$('form').onsubmit=async e=>{e.preventDefault();const k=$('form button');if(k.disabled)return;k.disabled=true;say('Интизор шавед…');
+const {error}=await db.from('profiles').insert({id,username:$('#u').value});if(!error)return start(id);
+if(error.code==='23505'){const r=await db.from('profiles').select('id').eq('id',id).maybeSingle();if(r.data)return start(id)}
+k.disabled=false;say(error.code==='23505'?'Ин ном банд аст.':'Хато: '+error.message)}}
 function nav(active){const n=document.createElement('nav');[['Чатҳо','<path d="M21 11a8 8 0 0 1-12 7l-6 2 2-5A8 8 0 1 1 21 11z"/>',list],['Зангҳо','<path d="M5 3h4l2 5-3 2a11 11 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2C10 21 3 14 3 5a2 2 0 0 1 2-2z"/>',calls],['Гурӯҳҳо','<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M18 15a6 6 0 0 1 4 6"/>',groups],['Танзимот','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',settings]].forEach(([t,p,fn])=>{const b=document.createElement('button'),s=document.createElement('span');b.innerHTML=svg(p);s.textContent=t;b.append(s);if(t===active)b.className='act';b.onclick=fn;n.append(b)});return n}
 function page(title,active){peer=null;A.innerHTML='<header class="top-bar"><img src="icon-192.png" alt=""><b></b></header><div id="body" class="body"></div><p class="muted pad" id="err"></p>';$('header b').textContent=title;A.append(nav(active));return $('#body')}
 function list(){page('Tajgram','Чатҳо');const av=ava(me);av.onclick=profile;$('header').append(av);
