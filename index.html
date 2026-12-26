@@ -22,6 +22,9 @@ form.send{gap:6px}form.send button{padding:12px 13px;flex:none}form.send button.
 header small{display:block;font-size:13px;font-weight:400;min-height:1.2em}.user.online .top b::after{content:' ●';color:#16a34a}
 .ava{flex:none;width:46px;height:46px;border-radius:50%;background:#0757ee;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;overflow:hidden;cursor:pointer;border:2px solid #fff}header .ava img,.ava img,.auth .ava img{width:100%;height:100%;margin:0;object-fit:cover}#pv .ava{width:120px;height:120px;font-size:48px;margin:auto}button.user{display:flex;gap:12px;align-items:center}.user>div{flex:1;min-width:0}
 #call{position:fixed;inset:0;z-index:20;background:linear-gradient(160deg,#06aeea,#0757ee 55%,#141a8f);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}#call div{display:flex;gap:18px;margin-top:40px}#call button{padding:16px 26px;border-radius:40px}#call .yes{background:#16a34a}#call .no{background:#d92d20}
+header.top-bar{background:#fff;color:#0b1f57;border-bottom:1px solid #eef1f7}header.top-bar b{font-size:25px}header.top-bar img{width:36px}header.top-bar .ava img{width:100%}
+.search{padding:10px 14px}.search input{background:#eef3fc;border:0;border-radius:22px}.body,#list{flex:1;overflow:auto}.soon{text-align:center;padding:60px 24px}.user b{color:#10234e}
+nav{display:flex;border-top:1px solid #eef1f7;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;color:#7a86a3;padding:6px 0;font-size:12px}nav button.act{color:#0757ee;font-weight:700}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
@@ -41,8 +44,19 @@ if(!data)return pick(id);me=data;listen();list();subscribe()}
 function pick(id){A.innerHTML=`<form class="auth"><h2>Номи корбарӣ интихоб кунед</h2><input id="u" placeholder="масалан ali_95" pattern="[a-z0-9_]{3,20}" autocapitalize="none" required><p class="muted">3–20 ҳарфи хурди лотинӣ, рақам ё _</p><button>Захира кардан</button><p class="muted" id="err"></p></form>`;
 $('form').onsubmit=async e=>{e.preventDefault();const {error}=await db.from('profiles').insert({id,username:$('#u').value});
 if(error)return say(error.code==='23505'?'Ин ном банд аст.':'Хато: '+error.message);start(id)}}
-async function list(){peer=null;A.innerHTML=`<header><img src="icon-192.png" alt=""><b></b><button id="out">Баромадан</button></header><div class="pad"><input id="q" placeholder="Ҷустуҷӯи корбар…" autocapitalize="none"></div><div id="list"></div><p class="muted pad" id="err"></p>`;
-$('header b').textContent=me.name||'@'+me.username;const mine=$('header img');const av=ava(me);av.onclick=profile;mine.replaceWith(av);$('header b').onclick=profile;$('#out').onclick=async()=>{hangup(true);await unsubscribe();await db.removeAllChannels();await db.auth.signOut();auth()};$('#q').oninput=find;find()}
+function nav(active){const n=document.createElement('nav');[['Чатҳо','<path d="M21 11a8 8 0 0 1-12 7l-6 2 2-5A8 8 0 1 1 21 11z"/>',list],['Зангҳо','<path d="M5 3h4l2 5-3 2a11 11 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2C10 21 3 14 3 5a2 2 0 0 1 2-2z"/>',calls],['Гурӯҳҳо','<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M18 15a6 6 0 0 1 4 6"/>',groups],['Танзимот','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',settings]].forEach(([t,p,fn])=>{const b=document.createElement('button'),s=document.createElement('span');b.innerHTML=svg(p);s.textContent=t;b.append(s);if(t===active)b.className='act';b.onclick=fn;n.append(b)});return n}
+function page(title,active){peer=null;A.innerHTML='<header class="top-bar"><img src="icon-192.png" alt=""><b></b></header><div id="body" class="body"></div><p class="muted pad" id="err"></p>';$('header b').textContent=title;A.append(nav(active));return $('#body')}
+function list(){page('Tajgram','Чатҳо');const av=ava(me);av.onclick=profile;$('header').append(av);
+const s=document.createElement('div');s.className='search';s.innerHTML='<input id="q" placeholder="Ҷустуҷӯ…" autocapitalize="none">';$('#body').before(s);$('#body').id='list';$('#q').oninput=find;find()}
+function row(icon,title,sub,fn){const b=document.createElement('button'),box=document.createElement('div'),t=document.createElement('b'),s=document.createElement('small');b.className='user';t.textContent=title;s.textContent=sub;s.className='last';box.append(t,s);b.append(icon,box);b.onclick=fn;return b}
+function dot(ch){const s=document.createElement('span');s.className='ava';s.textContent=ch;return s}
+async function calls(){const L=page('Зангҳо','Зангҳо');const {data,error}=await db.from('messages').select().eq('body','📞 Занги овозӣ').order('id',{ascending:false}).limit(50);
+if(!L.isConnected)return;if(error)return say('Хато: '+error.message);if(!data.length)return say('Ҳоло занг нест.');
+const other=m=>m.sender===me.id?m.receiver:m.sender;const r=await db.from('profiles').select().in('id',[...new Set(data.map(other))]);if(!L.isConnected)return;
+data.forEach(m=>{const u=r.data?.find(x=>x.id===other(m));if(u)L.append(row(ava(u),u.name||'@'+u.username,(m.sender===me.id?'↗ Баромад · ':'↙ Даромад · ')+when(m.created_at),()=>chat(u)))})}
+function groups(){const L=page('Гурӯҳҳо','Гурӯҳҳо');const p=document.createElement('p');p.className='muted soon';p.textContent='Гурӯҳҳо ба зудӣ илова мешаванд.';L.append(p)}
+function settings(){const L=page('Танзимот','Танзимот');L.append(row(ava(me),me.name||'@'+me.username,'Профил, расм ва огоҳинома',profile),
+row(dot('⎋'),'Баромадан','Аз ҳисоб берун шудан',async()=>{if(!confirm('Аз Tajgram мебароед?'))return;hangup(true);await unsubscribe();await db.removeAllChannels();await db.auth.signOut();auth()}))}
 let seq=0;
 const when=s=>{const d=new Date(s);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru',{day:'2-digit',month:'2-digit'})};
 async function find(){if(peer||!$('#list'))return;const n=++seq,q=$('#q').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
