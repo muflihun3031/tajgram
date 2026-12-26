@@ -71,7 +71,7 @@ f.onsubmit=async e=>{e.preventDefault();const n=f.querySelector('#gn').value.tri
 const r=await db.rpc('create_group',{n,members});if(r.error)return say('Хато: '+r.error.message);groupChat({id:r.data,name:n})}}
 async function groupChat(g){peer=null;gid=g.id;A.innerHTML='<header class="chat-bar"><button id="back" aria-label="Бозгашт">‹</button><b></b></header><div id="log"></div><p class="muted" id="err"></p><form class="send"><input id="t" placeholder="Паём нависед…" maxlength="2000" autocomplete="off"><input id="file" type="file" accept="image/*" hidden><button type="button" id="att" aria-label="Расм">📎</button><button type="button" id="mic" aria-label="Фиристодан ё сабти овоз"></button></form>';
 $('header b').textContent=g.name;$('header b').before(dot(g.name[0].toUpperCase()));$('#back').onclick=()=>{stopRec(false);holding=false;groups()};composer({id:g.id,group:true});const h=$('header');db.from('groups').select('owner').eq('id',g.id).single().then(({data})=>{if(data?.owner!==me.id||!h.isConnected)return;const b=document.createElement('button');b.textContent='+';b.setAttribute('aria-label','Илова кардани аъзо');b.style.marginLeft='auto';b.onclick=()=>{stopRec(false);addMember(g)};h.append(b)});
-$('form').onsubmit=async e=>{e.preventDefault();const i=$('#t'),body=i.value.trim();if(!body)return;i.value='';icon();const {error}=await db.from('group_messages').insert({group_id:g.id,body});if(error){i.value=body;icon();return say('Паём нарафт: '+error.message)}say('');groupLoad()};groupLoad()}
+$('form').onsubmit=async e=>{e.preventDefault();const i=$('#t'),body=i.value.trim();if(!body)return;i.value='';icon();const {data,error}=await db.from('group_messages').insert({group_id:g.id,body}).select('id').single();if(error){i.value=body;icon();return say('Паём нарафт: '+error.message)}say('');push(data.id,true);groupLoad()};groupLoad()}
 async function addMember(g){gid=null;const L=page('Илова кардани аъзо','Гурӯҳҳо');L.append(row(dot('‹'),'Бозгашт',g.name,()=>groupChat(g)));
 const m=await db.from('group_members').select('user_id').eq('group_id',g.id);const p=await db.from('profiles').select().order('username').limit(100);if(!L.isConnected)return;if(m.error||p.error)return say('Хато: '+(m.error||p.error).message);
 const have=new Set(m.data.map(x=>x.user_id)),rest=p.data.filter(u=>!have.has(u.id));if(!rest.length)return say('Ҳама аллакай дар гурӯҳанд.');
@@ -120,7 +120,7 @@ try{await sendFile(u,await shrink(f),'jpg','image/jpeg','image','📷 Расм')
 }
 async function sendFile(u,blob,ext,type,col,body){const bucket=u.group?'gchat':'chat',name=`${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`,path=u.group?`${u.id}/${me.id}/${name}`:`${me.id}/${u.id}/${name}`;
 const up=await db.storage.from(bucket).upload(path,blob,{contentType:type});if(up.error)throw up.error;
-const r=await db.from(u.group?'group_messages':'messages').insert({[u.group?'group_id':'receiver']:u.id,body,[col]:path}).select('id').single();if(r.error)throw r.error;say('');if(u.group)groupLoad();else{push(r.data.id);load()}}
+const r=await db.from(u.group?'group_messages':'messages').insert({[u.group?'group_id':'receiver']:u.id,body,[col]:path}).select('id').single();if(r.error)throw r.error;say('');push(r.data.id,u.group);if(u.group)groupLoad();else load()}
 function shrink(f){return new Promise((ok,no)=>{const i=new Image(),src=URL.createObjectURL(f);
 i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);
 const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(src);c.toBlob(b=>b?ok(b):no(new Error('расм коркард нашуд')),'image/jpeg',0.75)};
@@ -186,7 +186,7 @@ async function subscribe(){if(!window.PushManager||!window.Notification||Notific
 try{const reg=await navigator.serviceWorker.ready;const s=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:VAPID});
 const {error}=await db.rpc('save_push',{s:s.toJSON()});if(error)throw error}catch(x){say('Огоҳинома сабт нашуд: '+x.message)}}
 async function unsubscribe(){try{const reg=await navigator.serviceWorker.getRegistration();const s=await reg?.pushManager.getSubscription();if(!s)return;await db.rpc('drop_push',{e:s.endpoint});await s.unsubscribe()}catch(x){}}
-async function push(id){const {error}=await db.functions.invoke('clever-processor',{body:{id}});if(error)say('Паём рафт, вале огоҳинома нарафт: '+error.message)}
+async function push(id,group){const {error}=await db.functions.invoke('clever-processor',{body:{id,group}});if(error)say('Паём рафт, вале огоҳинома нарафт: '+error.message)}
 let call=null;
 const sig=(to,kind,data)=>db.from('call_signals').insert({receiver:to,kind,data});
 function callBox(name,status,buttons){let b=document.getElementById('call');if(!b){b=document.createElement('div');b.id='call';document.body.append(b)}
