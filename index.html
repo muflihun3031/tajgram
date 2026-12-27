@@ -1,4 +1,4 @@
-<!doctype html><html lang="tg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0757ee">
+<!doctype html><html lang="tg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#0757ee">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><title>Tajgram</title>
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0}body{font:16px system-ui,sans-serif;background:#f3f6fc;color:#10234e}
@@ -30,7 +30,8 @@ header.chat-bar{background:#fff;color:#0b1f57;gap:10px;padding:10px;border-botto
 #log+.muted:empty{display:none}#log+.muted{padding:4px 12px;font-size:13px}form.send{border-top:1px solid #e8edf7}form.send input{background:#eef3fc;border:0;border-radius:24px}form.send #att{background:none;color:#0757ee;font-size:22px}
 .pick{display:flex;align-items:center;gap:12px;padding:10px 4px}.pick input{width:22px;height:22px;flex:none}.who{display:block;font-size:13px;color:#0757ee}header.chat-bar .send{flex:none}
 header.chat-bar{gap:7px}header.chat-bar #more{background:none;width:24px}#menu{padding:8px 10px;text-align:right;border-bottom:1px solid #e8edf7}#menu button,#blocked button{background:#fdecea;color:#b42318}#blocked{padding:14px 14px calc(14px + env(safe-area-inset-bottom));text-align:center;border-top:1px solid #e8edf7;color:#71809d}#blocked button{display:block;width:100%;margin-top:8px;background:#eef4ff;color:#0757ee}
-[dir=rtl] .user{text-align:right}[dir=rtl] .m small,[dir=rtl] #menu{text-align:left}#lm{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:max(8px,calc(50vw - 252px));background:none;color:#0757ee;font-size:28px;line-height:1;padding:8px 14px}#langs{position:fixed;top:calc(58px + env(safe-area-inset-top,0px));right:max(12px,calc(50vw - 248px));background:#fff;border-radius:14px;box-shadow:0 4px 18px #0b1f5733;padding:6px;min-width:160px}#langs>div{border-top:1px solid #eef1f7}#langs button{display:block;width:100%;background:none;color:#10234e;text-align:start}
+[dir=rtl] .user{text-align:right}[dir=rtl] #menu{text-align:left}[dir=rtl] #log{direction:ltr}#log .m,.user b,.user .last,header b{unicode-bidi:plaintext}#lm{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:max(8px,calc(50vw - 252px));background:none;color:#0757ee;font-size:28px;line-height:1;padding:8px 14px}#langs{position:fixed;top:calc(58px + env(safe-area-inset-top,0px));right:max(12px,calc(50vw - 248px));background:#fff;border-radius:14px;box-shadow:0 4px 18px #0b1f5733;padding:6px;min-width:160px}#langs>div{border-top:1px solid #eef1f7}#langs button{display:block;width:100%;background:none;color:#10234e;text-align:start}
+#app{position:fixed;inset:0;height:auto}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
