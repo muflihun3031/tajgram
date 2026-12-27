@@ -567,13 +567,17 @@ const toggle=(kind,off,on)=>(b,t)=>{const x=track(kind);x.enabled=!x.enabled;b.c
 if(c.video){let face='user';row.append(ctl('flip','Гардонидан',async()=>{face=face==='user'?'environment':'user';try{await swapTrack(c,'video',{facingMode:face});document.getElementById('self')?.classList.toggle('back',face!=='user')}catch(x){callStatus('Камера иваз нашуд: '+x.message)}}),
 ctl('video','Видео хомӯш',toggle('video','Видео фаъол','Видео хомӯш')))}
 row.append(ctl('mic','Овоз хомӯш',toggle('audio','Овоз фаъол','Овоз хомӯш')),ctl('sound','Наушник',()=>routes(c)),ctl('end','Қатъ',()=>hangup(true),'end'))}
+const TURN_API='https://tajgram.metered.live/api/v1/turn/credentials?apiKey=81fb52e650b3703f367297efdbcb201a8826';
+async function iceList(){const list=[{urls:'stun:stun.l.google.com:19302'}],stop=new AbortController(),t=setTimeout(()=>stop.abort(),4000);
+try{const r=await fetch(TURN_API,{signal:stop.signal}),d=r.ok&&await r.json();if(Array.isArray(d))list.push(...d)}catch(x){}clearTimeout(t);return list}
 async function connect(c){const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:c.video?{facingMode:'user'}:false});
 if(call!==c){stream.getTracks().forEach(t=>t.stop());return}c.stream=stream;
-const pc=c.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+const iceServers=await iceList();if(call!==c)return;
+const pc=c.pc=new RTCPeerConnection({iceServers});stream.getTracks().forEach(t=>pc.addTrack(t,stream));
 const show=(id,src)=>{const box=document.getElementById('call');if(!box)return;let v=document.getElementById(id);if(!v){v=document.createElement(c.video?'video':'audio');v.id=id;v.autoplay=true;v.playsInline=true;v.muted=id==='self';box.append(v)}if(v.srcObject!==src)v.srcObject=src};
 if(c.video)show('self',stream);pc.ontrack=e=>show('remote',e.streams[0]);controls(c);
 pc.onconnectionstatechange=()=>{if(call!==c)return;if(pc.connectionState==='connected'){c.t0=c.t0||Date.now();clearTimeout(c.timer);callStatus('Гуфтугӯ идома дорад')}if(pc.connectionState==='failed')hangup(true,'Занг пайваст нашуд.')};return pc}
-const gathered=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();setTimeout(ok,3000);pc.addEventListener('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&ok())});
+const gathered=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();setTimeout(ok,5000);pc.addEventListener('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&ok())});
 async function startCall(u,video){if(call)return;const c=call={out:true,video,id:u.id,cid:String(Date.now())+Math.random().toString(36).slice(2)};
 callBox(u.name||'@'+u.username,isOnline(u.id)?'Занг меравад… Дӯст фаъол аст':'Занг меравад… Дӯст ҳоло фаъол нест',[red()]);tone(false);c.timer=setTimeout(()=>hangup(true,'Ҷавоб нашуд.'),45000);
 try{const pc=await connect(c);if(!pc)return;await pc.setLocalDescription(await pc.createOffer());await gathered(pc);if(call!==c)return;
