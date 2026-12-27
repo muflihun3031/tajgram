@@ -30,15 +30,29 @@ header.chat-bar{background:#fff;color:#0b1f57;gap:10px;padding:10px;border-botto
 #log+.muted:empty{display:none}#log+.muted{padding:4px 12px;font-size:13px}form.send{border-top:1px solid #e8edf7}form.send input{background:#eef3fc;border:0;border-radius:24px}form.send #att{background:none;color:#0757ee;font-size:22px}
 .pick{display:flex;align-items:center;gap:12px;padding:10px 4px}.pick input{width:22px;height:22px;flex:none}.who{display:block;font-size:13px;color:#0757ee}header.chat-bar .send{flex:none}
 header.chat-bar{gap:7px}header.chat-bar #more{background:none;width:24px}#menu{padding:8px 10px;text-align:right;border-bottom:1px solid #e8edf7}#menu button,#blocked button{background:#fdecea;color:#b42318}#blocked{padding:14px 14px calc(14px + env(safe-area-inset-bottom));text-align:center;border-top:1px solid #e8edf7;color:#71809d}#blocked button{display:block;width:100%;margin-top:8px;background:#eef4ff;color:#0757ee}
-[dir=rtl] .user{text-align:right}[dir=rtl] #menu{text-align:left}[dir=rtl] #log{direction:ltr}#log .m,.user b,.user .last,header b{unicode-bidi:plaintext}#lm{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:max(8px,calc(50vw - 252px));background:none;color:#0757ee;font-size:28px;line-height:1;padding:8px 14px}#langs{position:fixed;top:calc(58px + env(safe-area-inset-top,0px));right:max(12px,calc(50vw - 248px));background:#fff;border-radius:14px;box-shadow:0 4px 18px #0b1f5733;padding:6px;min-width:160px}#langs>div{border-top:1px solid #eef1f7}#langs button{display:block;width:100%;background:none;color:#10234e;text-align:start}
+[dir=rtl] .user{text-align:right}[dir=rtl] #menu{text-align:left}[dir=rtl] header b{text-align:right}[dir=rtl] #log{direction:ltr}#log .m,.user b,.user .last,header b{unicode-bidi:plaintext}#lm{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:max(8px,calc(50vw - 252px));background:none;color:#0757ee;font-size:28px;line-height:1;padding:8px 14px}#langs{position:fixed;top:calc(58px + env(safe-area-inset-top,0px));right:max(12px,calc(50vw - 248px));background:#fff;border-radius:14px;box-shadow:0 4px 18px #0b1f5733;padding:6px;min-width:160px}#langs>div{border-top:1px solid #eef1f7}#langs button{display:block;width:100%;background:none;color:#10234e;text-align:start}
 #app{position:fixed;inset:0;height:auto}
+#sheet{display:grid;grid-template-columns:repeat(5,1fr);padding:10px 6px;border-top:1px solid #e8edf7}#sheet button{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;color:#10234e;padding:4px 0;font-size:11px;min-width:0}#sheet i{font-style:normal;font-size:24px;width:48px;height:48px;border-radius:50%;background:#eef3fc;display:flex;align-items:center;justify-content:center}.m a{color:inherit}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 const LANG=(()=>{try{return localStorage.getItem('lang')||'tg'}catch(x){return 'tg'}})();
 const LANGS=[['tg','Тоҷикӣ'],['ru','Русский'],['en','English'],['fa','فارسی']];
 const setLang=l=>{try{localStorage.setItem('lang',l)}catch(x){}location.reload()};
-const DICT=`Бор шуда истодааст…|Загрузка…|Loading…|در حال بارگذاری…
+const DICT=`Галерея|Галерея|Gallery|گالری
+Камера|Камера|Camera|دوربین
+Геопозиция|Геопозиция|Location|موقعیت
+📍 Геопозиция|📍 Геопозиция|📍 Location|📍 موقعیت
+Контакт|Контакт|Contact|مخاطب
+Документ|Документ|Document|سند
+Ҷойгиршавӣ муайян мешавад…|Определяем местоположение…|Finding your location…|در حال یافتن موقعیت…
+Ба ҷойгиршавӣ иҷозат диҳед.|Разрешите доступ к местоположению.|Allow location access.|دسترسی به موقعیت را اجازه دهید.
+Файл аз 10 МБ калон аст.|Файл больше 10 МБ.|The file is over 10 MB.|فایل بزرگ‌تر از ۱۰ مگابایت است.
+Файл фиристода мешавад…|Файл отправляется…|Sending file…|در حال ارسال فایل…
+Номи контакт|Имя контакта|Contact name|نام مخاطب
+Рақами телефон|Номер телефона|Phone number|شماره تلفن
+Файл нарафт: |Файл не отправлен: |File not sent: |فایل ارسال نشد: 
+Бор шуда истодааст…|Загрузка…|Loading…|در حال بارگذاری…
 Интернетро санҷед ва саҳифаро аз нав кушоед.|Проверьте интернет и откройте страницу снова.|Check your internet and reload the page.|اینترنت را بررسی و صفحه را دوباره باز کنید.
 Парол (камаш 6 аломат)|Пароль (минимум 6 символов)|Password (at least 6 characters)|رمز (حداقل ۶ نویسه)
 Даромадан|Войти|Sign in|ورود
@@ -169,7 +183,7 @@ if(m=s.match(/^Аз гурӯҳи «(.*)» мебароед\?$/))return ['Вый�
 return s}
 if(COL){document.documentElement.lang=LANG;if(LANG==='fa')document.documentElement.dir='rtl';
 const one=n=>{const e=n.nodeType===3?n.parentElement:n;if(!e||/^(SCRIPT|STYLE)$/.test(e.tagName))return;
-if(n.nodeType===3){if(e.closest('.m')&&!/^(📞|📹|📷|🎤)/.test(n.data))return;const v=tr(n.data);if(v!==n.data)n.data=v}
+if(n.nodeType===3){if(e.closest('.m')&&!/^(📞|📹|📷|🎤|📍)/.test(n.data))return;const v=tr(n.data);if(v!==n.data)n.data=v}
 else for(const a of ['placeholder','aria-label']){const o=n.getAttribute(a);if(o&&MAP.has(o))n.setAttribute(a,MAP.get(o))}};
 const walk=n=>{one(n);n.childNodes.forEach(walk)};
 new MutationObserver(l=>l.forEach(x=>x.type==='characterData'?one(x.target):x.addedNodes.forEach(walk))).observe(document.body,{childList:true,subtree:true,characterData:true});walk(document.body);
@@ -235,17 +249,17 @@ const names=new Map();
 async function groupLoad(){const id=gid,L=$('#log');if(!id||!L)return;const {data,error}=await db.from('group_messages').select().eq('group_id',id).order('id',{ascending:false}).limit(200);
 if(!L.isConnected||gid!==id)return;if(error)return say('Хато: '+error.message);
 const need=[...new Set(data.map(m=>m.sender))].filter(x=>!names.has(x));if(need.length){const r=await db.from('profiles').select().in('id',need);r.data?.forEach(u=>names.set(u.id,u.name||'@'+u.username));if(!L.isConnected||gid!==id)return}
-const files=data.map(m=>m.image||m.audio).filter(k=>k&&!(urls.get(k)?.until>Date.now()));
+const files=data.map(m=>m.image||m.audio||m.file).filter(k=>k&&!(urls.get(k)?.until>Date.now()));
 if(files.length){const s=await db.storage.from('gchat').createSignedUrls(files,86400);(s.data||[]).forEach(x=>{if(x.signedUrl)urls.set(x.path,{url:x.signedUrl,until:Date.now()+80000000})});if(!L.isConnected||gid!==id)return}
 const have=new Set(data.map(m=>String(m.id)));L.querySelectorAll('[data-g]').forEach(n=>{if(!have.has(n.dataset.g))n.remove()});
 let added=false;data.reverse().forEach(m=>{if(L.querySelector(`[data-g="${m.id}"]`))return;added=true;const d=document.createElement('div'),t=document.createElement('span'),s=document.createElement('small');d.dataset.g=m.id;d.className='m'+(m.sender===me.id?' mine':'');if(m.sender===me.id)d.oncontextmenu=e=>{e.preventDefault();delGroup(m)};
 if(m.sender!==me.id){const n=document.createElement('b');n.className='who';n.textContent=names.get(m.sender)||'';d.append(n)}const pic=m.image&&urls.get(m.image),voice=m.audio&&urls.get(m.audio);
-if(pic){const a=document.createElement('a'),im=document.createElement('img');a.href=pic.url;a.target='_blank';im.src=pic.url;im.alt='Расм';im.onload=()=>L.scrollTop=L.scrollHeight;a.append(im);t.append(a)}else if(voice){const au=document.createElement('audio');au.controls=true;au.preload='metadata';au.src=voice.url;t.append(au)}else t.textContent=m.body;
+if(pic){const a=document.createElement('a'),im=document.createElement('img');a.href=pic.url;a.target='_blank';im.src=pic.url;im.alt='Расм';im.onload=()=>L.scrollTop=L.scrollHeight;a.append(im);t.append(a)}else if(voice){const au=document.createElement('audio');au.controls=true;au.preload='metadata';au.src=voice.url;t.append(au)}else fill(t,m);
 s.textContent=when(m.created_at);d.append(t,s);L.append(d)});if(added)L.scrollTop=L.scrollHeight}
 async function delGroup(m){if(!confirm('Ин паём барои ҳама нест шавад?'))return;
 const {data,error}=await db.from('group_messages').delete().eq('id',m.id).select();
 if(error||!data.length)return say('Паём нест нашуд'+(error?': '+error.message:'.'));
-const file=m.image||m.audio;if(file)await db.storage.from('gchat').remove([file]);say('');groupLoad()}
+const file=m.image||m.audio||m.file;if(file)await db.storage.from('gchat').remove([file]);say('');groupLoad()}
 function groupListen(){db.channel('groups').on('postgres_changes',{event:'*',schema:'public',table:'group_messages'},groupLoad).subscribe(s=>{if(s==='SUBSCRIBED')groupLoad()})}
 function language(){const L=page('Забон','Танзимот');LANGS.forEach(([c,n])=>L.append(row(dot(c.toUpperCase()),n,c===LANG?'✓':'',()=>setLang(c))))}
 function settings(){const L=page('Танзимот','Танзимот');L.append(row(dot('🌐'),'Забон',LANGS.find(x=>x[0]===LANG)?.[1]||'',language));L.append(row(ava(me),me.name||'@'+me.username,'Профил, расм ва огоҳинома',profile),
@@ -274,7 +288,7 @@ let noLink=false;
 async function blockCheck(){const u=peer;if(!u)return;
 const [any,mine]=await Promise.all([db.rpc('has_block',{other:u.id}),db.from('blocks').select('blocked').eq('blocked',u.id)]);
 if(peer!==u||!$('#menu'))return;if(any.error||mine.error)return say('Хато: '+(any.error||mine.error).message);
-noLink=any.data;const iBlocked=mine.data.length>0;
+noLink=any.data;if(noLink)$('#sheet')?.remove();const iBlocked=mine.data.length>0;
 $('form').style.display=noLink?'none':'';A.querySelectorAll('header button:not(#back):not(#more)').forEach(b=>b.style.display=noLink?'none':'');
 $('#more').style.display=iBlocked?'none':'';if(iBlocked)$('#menu').hidden=true;$('#blocked')?.remove();status();if(!noLink)return;
 stopRec(false);holding=false;const box=document.createElement('div');box.id='blocked';box.textContent=iBlocked?'Шумо ин корбарро блок кардед.':'Ба ин корбар паём ва занг фиристода намешавад.';
@@ -282,7 +296,7 @@ if(iBlocked){const b=document.createElement('button');b.textContent='Аз бло
 async function block(u){if(!confirm((u.name||'@'+u.username)+'-ро блок мекунед?'))return;
 const {error}=await db.from('blocks').insert({blocked:u.id});if(peer!==u)return;if(error&&error.code!=='23505')return say('Блок нашуд: '+error.message);$('#menu').hidden=true;say('');blockCheck()}
 async function unblock(u){const {error}=await db.from('blocks').delete().eq('blocked',u.id);if(peer!==u)return;if(error)return say('Хато: '+error.message);say('');blockCheck()}
-function composer(u){$('#att').onclick=()=>rec?stopRec(false):$('#file').click();const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
+function composer(u){$('#att').onclick=()=>rec?stopRec(false):attachMenu(u);const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
 mb.onclick=()=>{if(!rec&&typed())$('form').requestSubmit()};
 mb.onpointerdown=e=>{e.preventDefault();if(typed()||rec||e.button)return;mb.setPointerCapture(e.pointerId);x0=e.clientX;holding=true;startRec(u)};
 mb.onpointerup=e=>{if(!holding)return;holding=false;if(!rec)return;const short=Date.now()-rec.start<700,away=(LANG==='fa'?e.clientX-x0:x0-e.clientX)>80;
@@ -292,6 +306,25 @@ $('#t').oninput=()=>{icon();if(!u.group)typing()};
 $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;say('Расм фиристода мешавад…');
 try{await sendFile(u,await shrink(f),'jpg','image/jpeg','image','📷 Расм')}catch(x){say('Расм нарафт: '+x.message)}};
 }
+function attachMenu(u){const old=$('#sheet');if(old)return old.remove();const box=document.createElement('div');box.id='sheet';
+const pick=(accept,capture,fn)=>{const i=document.createElement('input');i.type='file';if(accept)i.accept=accept;if(capture)i.capture=capture;i.onchange=()=>i.files[0]&&fn(i.files[0]);i.click()};
+[['🖼️','Галерея',()=>$('#file').click()],['📷','Камера',()=>pick('image/*','environment',async f=>{say('Расм фиристода мешавад…');try{await sendFile(u,await shrink(f),'jpg','image/jpeg','image','📷 Расм')}catch(x){say('Расм нарафт: '+x.message)}})],
+['📍','Геопозиция',()=>{say('Ҷойгиршавӣ муайян мешавад…');navigator.geolocation.getCurrentPosition(g=>sendText(u,`📍 ${g.coords.latitude.toFixed(6)},${g.coords.longitude.toFixed(6)}`),()=>say('Ба ҷойгиршавӣ иҷозат диҳед.'),{enableHighAccuracy:true,timeout:15000})}],
+['👤','Контакт',()=>contact(u)],
+['📄','Документ',()=>pick('',null,async f=>{if(f.size>10485760)return say('Файл аз 10 МБ калон аст.');say('Файл фиристода мешавад…');try{const ext=(f.name.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8)||'bin';await sendFile(u,f,ext,f.type||'application/octet-stream','file','📄 '+f.name.slice(0,200))}catch(x){say('Файл нарафт: '+x.message)}})]
+].forEach(([icon,text,fn])=>{const b=document.createElement('button'),i=document.createElement('i'),t=document.createElement('span');b.type='button';i.textContent=icon;t.textContent=text;b.append(i,t);b.onclick=()=>{box.remove();fn()};box.append(b)});$('form').before(box)}
+async function contact(u){let name,tel;
+if(navigator.contacts?.select){try{const [c]=await navigator.contacts.select(['name','tel']);if(!c)return;name=c.name?.[0];tel=c.tel?.[0]}catch(x){return say('Хато: '+x.message)}}
+else{name=prompt(tr('Номи контакт'));if(!name)return;tel=prompt(tr('Рақами телефон'))}
+if(tel)sendText(u,`👤 ${name||''}\n${tel}`)}
+async function sendText(u,body){const r=await db.from(u.group?'group_messages':'messages').insert({[u.group?'group_id':'receiver']:u.id,body}).select('id').single();
+if(r.error){if(!u.group)blockCheck();return say('Паём нарафт: '+r.error.message)}say('');push(r.data.id,u.group);if(u.group)groupLoad();else load()}
+function fill(el,m){const doc=m.file&&urls.get(m.file),loc=/^📍 (-?[\d.]+,-?[\d.]+)$/.exec(m.body),who=/^👤 (.*)\n(.+)$/.exec(m.body);
+const link=(text,href)=>{const a=document.createElement('a');a.textContent=text;a.href=href;a.target='_blank';a.rel='noopener';return a};
+if(doc)el.append(link(m.body,doc.url+'&download='+encodeURIComponent(m.body.slice(3))));
+else if(loc)el.append(link('📍 Геопозиция','https://maps.google.com/?q='+loc[1]));
+else if(who){const t=document.createElement('span');t.textContent='👤 '+who[1];el.append(t,document.createElement('br'),link(who[2],'tel:'+who[2].replace(/[^+\d]/g,'')))}
+else el.append(document.createTextNode(m.body))}
 async function sendFile(u,blob,ext,type,col,body){const bucket=u.group?'gchat':'chat',name=`${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`,path=u.group?`${u.id}/${me.id}/${name}`:`${me.id}/${u.id}/${name}`;
 const up=await db.storage.from(bucket).upload(path,blob,{contentType:type});if(up.error)throw up.error;
 const r=await db.from(u.group?'group_messages':'messages').insert({[u.group?'group_id':'receiver']:u.id,body,[col]:path}).select('id').single();if(r.error)throw r.error;say('');push(r.data.id,u.group);if(u.group)groupLoad();else load()}
@@ -321,7 +354,7 @@ icon();$('#mic').classList.add('on');say('Сабт… ангуштро бард�
 async function del(m){if(!confirm('Ин паём барои ҳарду тараф нест шавад?'))return;
 const {data,error}=await db.from('messages').delete().eq('id',m.id).select();
 if(error||!data.length)return say('Паём нест нашуд'+(error?': '+error.message:'.'));
-const file=m.image||m.audio;if(file)await db.storage.from('chat').remove([file]);say('');load()}
+const file=m.image||m.audio||m.file;if(file)await db.storage.from('chat').remove([file]);say('');load()}
 const pub=p=>db.storage.from('avatars').getPublicUrl(p).data.publicUrl;
 function ava(u){const s=document.createElement('span');s.className='ava';if(u.avatar){const i=document.createElement('img');i.src=pub(u.avatar);i.alt='';s.append(i)}else s.textContent=(u.name||u.username)[0].toUpperCase();return s}
 function profile(){peer=null;A.innerHTML=`<header><button id="back" aria-label="Бозгашт">‹</button><b>Профил</b></header><form class="auth"><div id="pv"></div><button type="button" class="alt" id="ch">Расм интихоб кунед</button><input id="pf" type="file" accept="image/*" hidden><input id="nm" maxlength="40" placeholder="Номи шумо"><p class="muted" id="un"></p><button>Захира кардан</button><p class="muted" id="err"></p></form>`;
@@ -334,7 +367,7 @@ if(blob){change.avatar=`${me.id}/${Date.now()}.jpg`;const up=await db.storage.fr
 const r=await db.from('profiles').update(change).eq('id',me.id).select().single();if(r.error)throw r.error;me=r.data;if(blob&&old)await db.storage.from('avatars').remove([old]);list()}catch(x){say('Захира нашуд: '+x.message)}}}
 async function load(){if(!peer)return;const p=peer.id;
 const {data,error}=await db.from('messages').select().or(`and(sender.eq.${me.id},receiver.eq.${p}),and(sender.eq.${p},receiver.eq.${me.id})`).order('id',{ascending:false}).limit(200);
-if(!peer||peer.id!==p)return;if(error)return say('Хато: '+error.message);const need=data.map(m=>m.image||m.audio).filter(k=>k&&!(urls.get(k)?.until>Date.now()));
+if(!peer||peer.id!==p)return;if(error)return say('Хато: '+error.message);const need=data.map(m=>m.image||m.audio||m.file).filter(k=>k&&!(urls.get(k)?.until>Date.now()));
 if(need.length){const s=await db.storage.from('chat').createSignedUrls(need,86400);(s.data||[]).forEach(x=>{if(x.signedUrl)urls.set(x.path,{url:x.signedUrl,until:Date.now()+80000000})});if(!peer||peer.id!==p)return}
 const L=$('#log');let added=false;const ids=new Set(data.map(m=>String(m.id)));
 L.querySelectorAll('[data-id]').forEach(n=>{if(!ids.has(n.dataset.id))n.remove()});
@@ -342,7 +375,7 @@ data.reverse().forEach(m=>{const stamp=when(m.created_at)+(m.sender===me.id?(m.r
 const d=document.createElement('div');d.dataset.id=m.id;if(m.sender===me.id)d.oncontextmenu=e=>{e.preventDefault();del(m)};d.className='m'+(m.sender===me.id?' mine':'');added=true;
 const pic=m.image&&urls.get(m.image),voice=m.audio&&urls.get(m.audio);
 if(pic){const a=document.createElement('a'),im=document.createElement('img');a.href=pic.url;a.target='_blank';im.src=pic.url;im.alt='Расм';im.onload=()=>L.scrollTop=L.scrollHeight;a.append(im);d.append(a)}
-else if(voice){const au=document.createElement('audio');au.controls=true;au.preload='metadata';au.src=voice.url;d.append(au)}else d.textContent=m.body;
+else if(voice){const au=document.createElement('audio');au.controls=true;au.preload='metadata';au.src=voice.url;d.append(au)}else fill(d,m);
 const t=document.createElement('small');t.textContent=stamp;d.append(t);L.append(d)});if(added)L.scrollTop=L.scrollHeight;
 if(!document.hidden&&data.some(m=>m.receiver===me.id&&m.read_at===null))await db.from('messages').update({read_at:new Date().toISOString()}).eq('sender',p).eq('receiver',me.id).is('read_at',null)}
 function refresh(){peer?load():find()}
