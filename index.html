@@ -62,6 +62,7 @@ html.dark #menu,html.dark .pop,html.dark #langs{background:#1c2a3b}
 html.dark #menu button,html.dark .pop button,html.dark #langs button{color:#e6edf7}
 html.dark #tj button{background:#1c2a3b;color:#e6edf7}
 html.dark .who,html.dark .q b,html.dark header.chat-bar small{color:#7fb0ff}
+.pop{max-height:70vh;overflow:auto}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
@@ -229,6 +230,7 @@ Email-и худро тасдиқ кунед.|Подтвердите свой ema
 пайваст нашуд|не соединён|not connected|وصل نشد
 Ҷавоб додан|Ответить|Reply|پاسخ دادن
 Нест кардан|Удалить|Delete|حذف
+Фиристодан ба чати дигар|Переслать|Forward|هدایت
 Ҳолати торик|Тёмный режим|Dark mode|حالت تاریک
 Фаъол|Включён|On|روشن
 Хомӯш|Выключен|Off|خاموش`;
@@ -396,8 +398,15 @@ db.from('messages').insert({receiver:c.id,body:(c.video?'📹 Видеозанг
 let replyTo=null;
 function quote(text){const [who,...rest]=text.split('\n'),q=document.createElement('div'),b=document.createElement('b');q.className='q';b.textContent=who;q.append(b,document.createTextNode(rest.join(' ')));return q}
 function setReply(text){replyTo=text;$('#rp')?.remove();if(!text||!$('form'))return;const bar=document.createElement('div'),x=document.createElement('button');bar.id='rp';x.type='button';x.textContent='✕';x.onclick=()=>setReply(null);bar.append(quote(text),x);$('form').before(bar);$('#t').focus()}
-function menuFor(m,who,remove){if(noLink&&!m.group_id)return remove&&remove(m);const text=(m.body.startsWith('📍 ')?'📍 Геопозиция':callInfo(m)?callInfo(m).title:m.body).replace(/\n/g,' ').slice(0,100);
-const items=[['Ҷавоб додан',()=>setReply(who+'\n'+text)]];if(remove)items.push(['Нест кардан',()=>remove(m)]);popup(items)}
+async function forwardTo(m){const [p,g]=await Promise.all([db.from('profiles').select().neq('id',me.id).order('username').limit(100),db.from('groups').select().order('id',{ascending:false})]);
+if(p.error||g.error)return say('Хато: '+(p.error||g.error).message);
+popup([...g.data.map(x=>['👥 '+x.name,()=>forward(m,{id:x.id,name:x.name,group:true})]),...p.data.map(u=>[u.name||'@'+u.username,()=>forward(m,u)])])}
+async function forward(m,to){const col=['image','audio','file'].find(k=>m[k]);say('Фиристода мешавад…');
+try{if(col){const d=await db.storage.from(m.group_id?'gchat':'chat').download(m[col]);if(d.error)throw d.error;await sendFile(to,d.data,m[col].split('.').pop(),d.data.type||'application/octet-stream',col,m.body)}
+else{const r=await db.from(to.group?'group_messages':'messages').insert({[to.group?'group_id':'receiver']:to.id,body:m.body}).select('id').single();if(r.error)throw r.error;push(r.data.id,to.group)}
+to.group?groupChat(to):chat(to)}catch(x){say('Паём нарафт: '+x.message)}}
+function menuFor(m,who,remove){const text=(m.body.startsWith('📍 ')?'📍 Геопозиция':callInfo(m)?callInfo(m).title:m.body).replace(/\n/g,' ').slice(0,100);
+const items=[];if(!noLink||m.group_id)items.push(['Ҷавоб додан',()=>setReply(who+'\n'+text)]);if(!callInfo(m))items.push(['Фиристодан ба чати дигар',()=>forwardTo(m)]);if(remove)items.push(['Нест кардан',()=>remove(m)]);popup(items)}
 function fill(el,m){const ci=!m.group_id&&callInfo(m);if(ci){const t=document.createElement('b'),n=document.createElement('span');t.textContent=ci.title;if(ci.missed)t.style.color='#d92d20';n.textContent=ci.state;n.style.display='block';el.append(t,n);return}
 const doc=m.file&&urls.get(m.file),loc=/^📍 (-?[\d.]+,-?[\d.]+)$/.exec(m.body),who=/^👤 (.*)\n(.+)$/.exec(m.body);
 const link=(text,href)=>{const a=document.createElement('a');a.textContent=text;a.href=href;a.target='_blank';a.rel='noopener';return a};
