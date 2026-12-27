@@ -190,7 +190,17 @@ Email-и худро тасдиқ кунед.|Подтвердите свой ema
 Садо иваз нашуд: |Звук не переключился: |Audio not switched: |صدا عوض نشد: 
 Шумо: |Вы: |You: |شما: 
 ↗ Баромад · |↗ Исходящий · |↗ Outgoing · |↗ خروجی · 
-↙ Даромад · |↙ Входящий · |↙ Incoming · |↙ ورودی · `;
+↙ Даромад · |↙ Входящий · |↙ Incoming · |↙ ورودی · 
+📞 Занги баромад|📞 Исходящий звонок|📞 Outgoing call|📞 تماس خروجی
+📞 Занги даромад|📞 Входящий звонок|📞 Incoming call|📞 تماس ورودی
+📹 Видеозанги баромад|📹 Исходящий видеозвонок|📹 Outgoing video call|📹 تماس تصویری خروجی
+📹 Видеозанги даромад|📹 Входящий видеозвонок|📹 Incoming video call|📹 تماس تصویری ورودی
+📞 Занги аздастрафта|📞 Пропущенный звонок|📞 Missed call|📞 تماس بی‌پاسخ
+📹 Видеозанги аздастрафта|📹 Пропущенный видеозвонок|📹 Missed video call|📹 تماس تصویری بی‌پاسخ
+бекор шуд|отменён|cancelled|لغو شد
+ҷавоб нашуд|нет ответа|no answer|بی‌پاسخ
+рад шуд|отклонён|declined|رد شد
+пайваст нашуд|не соединён|not connected|وصل نشد`;
 const COL=['ru','en','fa'].indexOf(LANG)+1,MAP=new Map(),PRE=[];
 if(COL)DICT.split('\n').forEach(l=>{const p=l.split('|');if(p[0].endsWith(' '))PRE.push([p[0],p[COL]]);else MAP.set(p[0],p[COL])});
 function tr(s){const k=s.trim();if(MAP.has(k))return s.replace(k,MAP.get(k));
@@ -236,11 +246,11 @@ function list(){page('Tajgram','Чатҳо');const av=ava(me);av.onclick=profile
 const s=document.createElement('div');s.className='search';s.innerHTML='<input id="q" placeholder="Ҷустуҷӯ…" autocapitalize="none">';$('#body').before(s);$('#body').id='list';$('#q').oninput=find;find()}
 function row(icon,title,sub,fn){const b=document.createElement('button'),box=document.createElement('div'),t=document.createElement('b'),s=document.createElement('small');b.className='user';t.textContent=title;s.textContent=sub;s.className='last';box.append(t,s);b.append(icon,box);b.onclick=fn;return b}
 function dot(ch){const s=document.createElement('span');s.className='ava';s.textContent=ch;return s}
-async function calls(){const L=page('Зангҳо','Зангҳо');const {data,error}=await db.from('messages').select().in('body',['📞 Занги овозӣ','📹 Видеозанг']).order('id',{ascending:false}).limit(50);
+async function calls(){const L=page('Зангҳо','Зангҳо');const {data,error}=await db.from('messages').select().or('body.like.📞 Занги овозӣ*,body.like.📹 Видеозанг*').order('id',{ascending:false}).limit(50);
 if(!L.isConnected)return;if(error)return say('Хато: '+error.message);if(!data.length)return say('Ҳоло занг нест.');
 const other=m=>m.sender===me.id?m.receiver:m.sender;await loadCleared();if(!L.isConnected)return;data.splice(0,data.length,...data.filter(m=>fresh(m,'calls')&&fresh(m,'c:'+other(m))));if(!data.length)return say('Ҳоло занг нест.');
 L.append(row(dot('🗑'),'Тоза кардани зангҳо','Танҳо барои шумо',()=>clearHistory('calls','Таърихи зангҳо тоза шавад? Танҳо барои шумо.',calls)));const r=await db.from('profiles').select().in('id',[...new Set(data.map(other))]);if(!L.isConnected)return;
-data.forEach(m=>{const u=r.data?.find(x=>x.id===other(m));if(u)L.append(row(ava(u),u.name||'@'+u.username,(m.body.startsWith('📹')?'📹 ':'')+(m.sender===me.id?'↗ Баромад · ':'↙ Даромад · ')+when(m.created_at),()=>chat(u)))})}
+data.forEach(m=>{const u=r.data?.find(x=>x.id===other(m));if(u)L.append(row(ava(u),u.name||'@'+u.username,(m.body.startsWith('📹')?'📹 ':'')+(m.sender===me.id?'↗ Баромад · ':'↙ Даромад · ')+when(m.created_at)+(callInfo(m)?.state?' · '+callInfo(m).state:''),()=>chat(u)))})}
 let gid=null;
 async function groups(){gid=null;const L=page('Гурӯҳҳо','Гурӯҳҳо');L.append(row(dot('+'),'Гурӯҳи нав','Ном гузоред ва дӯстонро интихоб кунед',newGroup));
 const {data,error}=await db.from('groups').select().order('id',{ascending:false});if(!L.isConnected)return;if(error)return say('Хато: '+error.message);
@@ -296,7 +306,7 @@ const chats=[...last.keys()].map(i=>by.get(i)).filter(Boolean);users=chats.conca
 $('#list').textContent='';say(users.length?'':'Корбар ёфт нашуд.');
 users.forEach(u=>{const b=document.createElement('button'),x=last.get(u.id),top=document.createElement('span'),name=document.createElement('b'),time=document.createElement('small'),text=document.createElement('small');
 b.className='user';b.dataset.u=u.id;top.className='top';text.className='last';name.textContent=u.name||'@'+u.username;time.textContent=x?when(x.created_at):'';
-text.textContent=x?(x.sender===me.id?'Шумо: ':'')+(x.body.startsWith('📍 ')?'📍 Геопозиция':x.body):'Чатро оғоз кунед';top.append(name,time);const c=(m.data||[]).filter(y=>y.sender===u.id&&y.receiver===me.id&&y.read_at===null).length;if(c){const g=document.createElement('span');g.className='badge';g.textContent=c;time.append(' ',g)}const box=document.createElement('div');box.append(top,text);b.append(ava(u),box);b.onclick=()=>chat(u);b.oncontextmenu=e=>{e.preventDefault();popup([['Тоза кардани чат',()=>clearHistory('c:'+u.id,'Паёмҳои ин чат тоза шаванд? Танҳо барои шумо.',find)],['Нест кардани чат',()=>deleteChat(u.id)]])};$('#list').append(b)});status()}
+text.textContent=x?(x.sender===me.id?'Шумо: ':'')+(x.body.startsWith('📍 ')?'📍 Геопозиция':callInfo(x)?callInfo(x).title:x.body):'Чатро оғоз кунед';top.append(name,time);const c=(m.data||[]).filter(y=>y.sender===u.id&&y.receiver===me.id&&y.read_at===null).length;if(c){const g=document.createElement('span');g.className='badge';g.textContent=c;time.append(' ',g)}const box=document.createElement('div');box.append(top,text);b.append(ava(u),box);b.onclick=()=>chat(u);b.oncontextmenu=e=>{e.preventDefault();popup([['Тоза кардани чат',()=>clearHistory('c:'+u.id,'Паёмҳои ин чат тоза шаванд? Танҳо барои шумо.',find)],['Нест кардани чат',()=>deleteChat(u.id)]])};$('#list').append(b)});status()}
 function chat(u){peer=u;A.innerHTML=`<header><button id="back" aria-label="Бозгашт">‹</button><b></b></header><div id="log"></div><p class="muted" id="err"></p><form class="send"><input id="file" type="file" accept="image/*" hidden><input id="t" placeholder="Паём нависед…" maxlength="2000" autocomplete="off"><button type="button" id="att" aria-label="Расм">📎</button><button type="button" id="mic" aria-label="Фиристодан ё сабти овоз"></button></form>`;
 $('header b').textContent=u.name||'@'+u.username;$('header b').before(ava(u));$('header').className='chat-bar';const cb=document.createElement('button');cb.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.25.2 2.450.57 3.600a1 1 0 0 1-.25 1z"/></svg>';cb.style.color='#0757ee';cb.setAttribute('aria-label','Занги овозӣ');cb.onclick=()=>startCall(u);const vb=document.createElement('button');vb.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16.5 10.500 22 7v10l-5.500-3.500z"/></svg>';vb.style.color='#0757ee';vb.setAttribute('aria-label','Видеозанг');vb.onclick=()=>startCall(u,true);const more=document.createElement('button');more.id='more';more.innerHTML='<svg viewBox="0 0 24 24" fill="#000" aria-hidden="true"><circle cx="12" cy="4" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="20" r="2.6"/></svg>';more.setAttribute('aria-label','Меню');vb.innerHTML=svg('<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/>');cb.innerHTML=svg('<path d="M5 3h4l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>');$('header').append(vb,cb,more);
 const menu=document.createElement('div');menu.id='menu';menu.hidden=true;const bb=document.createElement('button');bb.textContent='Блок кардан';bb.id='bk';bb.onclick=()=>block(u);menu.append(trash('Шикоят кардан',()=>{menu.hidden=true;report('user:'+u.id)}),bb,trash('Тоза кардани чат',()=>{menu.hidden=true;clearHistory('c:'+u.id,'Паёмҳои ин чат тоза шаванд? Танҳо барои шумо.',load)}));$('header').after(menu);more.onclick=()=>menu.hidden=!menu.hidden;noLink=false;const st=document.createElement('small');st.id='st';$('header b').append(st);typingUntil=0;status();$('#back').onclick=()=>{stopRec(false);list()};composer(u);
@@ -343,7 +353,13 @@ const a=document.createElement('a'),box=document.createElement('span'),cr=docume
 for(let tx=Math.floor((x-130)/256);tx<=Math.floor((x+130)/256);tx++)for(let ty=Math.floor((y-80)/256);ty<=Math.floor((y+80)/256);ty++){const i=document.createElement('img');i.src=`https://tile.openstreetmap.org/16/${tx}/${ty}.png`;i.alt='';i.style.left=`calc(50% + ${Math.round(tx*256-x)}px)`;i.style.top=Math.round(ty*256-y+80)+'px';box.append(i)}
 const pin=document.createElement('span');pin.className='pin';pin.innerHTML='<svg viewBox="0 0 32 42" width="34" height="45" aria-hidden="true"><path fill="#e5231b" d="M16 1C7.7 1 1 7.7 1 16c0 10 15 25 15 25s15-15 15-25C31 7.700 24.300 1 16 1z"/><circle cx="16" cy="16" r="6" fill="#fff"/></svg>';
 cr.textContent='© OpenStreetMap';box.append(pin,cr);a.setAttribute('aria-label','Геопозиция');a.append(box);return a}
-function fill(el,m){const doc=m.file&&urls.get(m.file),loc=/^📍 (-?[\d.]+,-?[\d.]+)$/.exec(m.body),who=/^👤 (.*)\n(.+)$/.exec(m.body);
+const CALL=/^(📞 Занги овозӣ|📹 Видеозанг)(?: · (.+))?$/;
+function callInfo(m){const x=CALL.exec(m.body);if(!x)return null;const video=x[1].startsWith('📹'),out=m.sender===me.id,state=x[2]||'',missed=!out&&(state==='бекор шуд'||state==='ҷавоб нашуд');
+const kind=missed?'аздастрафта':out?'баромад':'даромад';return{video,missed,title:tr(`${video?'📹 Видеозанги':'📞 Занги'} ${kind}`),state:missed?'':tr(state)}}
+function logCall(c){if(!c.mid||!c.state||c.logged)return;c.logged=true;
+db.from('messages').insert({receiver:c.id,body:(c.video?'📹 Видеозанг':'📞 Занги овозӣ')+' · '+c.state}).select('id').single().then(async r=>{if(r.error)return;await db.from('messages').delete().eq('id',c.mid);if(peer?.id===c.id)load()})}
+function fill(el,m){const ci=!m.group_id&&callInfo(m);if(ci){const t=document.createElement('b'),n=document.createElement('span');t.textContent=ci.title;if(ci.missed)t.style.color='#d92d20';n.textContent=ci.state;n.style.display='block';el.append(t,n);return}
+const doc=m.file&&urls.get(m.file),loc=/^📍 (-?[\d.]+,-?[\d.]+)$/.exec(m.body),who=/^👤 (.*)\n(.+)$/.exec(m.body);
 const link=(text,href)=>{const a=document.createElement('a');a.textContent=text;a.href=href;a.target='_blank';a.rel='noopener';return a};
 if(doc)el.append(link(m.body,doc.url+'&download='+encodeURIComponent(m.body.slice(3))));
 else if(loc)el.append(mapCard(loc[1],m));
@@ -438,7 +454,8 @@ function callBox(name,status,buttons){let b=document.getElementById('call');if(!
 b.replaceChildren();const n=document.createElement('h2'),s=document.createElement('p'),row=document.createElement('div');n.textContent=name;s.id='cs';s.textContent=status;
 buttons.forEach(([text,cls,fn])=>{const x=document.createElement('button');x.textContent=text;x.className=cls;x.onclick=fn;row.append(x)});b.append(n,s,row)}
 const callStatus=t=>{const e=document.getElementById('cs');if(e)e.textContent=t};
-function hangup(send,note){const c=call;if(!c)return;call=null;stopTone();clearTimeout(c.timer);if(send)sig(c.id,'end',{cid:c.cid}).then(()=>{});
+function hangup(send,note){const c=call;if(!c)return;call=null;stopTone();clearTimeout(c.timer);
+if(c.out){const d=c.t0&&Math.round((Date.now()-c.t0)/1000);c.state=c.t0?Math.floor(d/60)+':'+String(d%60).padStart(2,'0'):c.answered?'пайваст нашуд':note==='Ҷавоб нашуд.'?'ҷавоб нашуд':note==='Занг анҷом ёфт.'?'рад шуд':note?'пайваст нашуд':'бекор шуд';logCall(c)}if(send)sig(c.id,'end',{cid:c.cid}).then(()=>{});
 c.stream?.getTracks().forEach(t=>t.stop());c.pc?.close();document.getElementById('call')?.remove();if(note)say(note)}
 const red=()=>['Қатъ кардан','no',()=>hangup(true)];
 const ICONS={flip:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5-2v-1m1 3a3 3 0 0 1-5 2v1"/>',video:'<rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16 11l6-4v10l-6-4"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',sound:'<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="2"/><rect x="17" y="13" width="4" height="7" rx="2"/>',end:'<path d="M3 15c5-5 13-5 18 0l-3 3-3-2v-3c-2-1-4-1-6 0v3l-3 2z"/>'};
@@ -461,13 +478,13 @@ if(call!==c){stream.getTracks().forEach(t=>t.stop());return}c.stream=stream;
 const pc=c.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});stream.getTracks().forEach(t=>pc.addTrack(t,stream));
 const show=(id,src)=>{const box=document.getElementById('call');if(!box)return;let v=document.getElementById(id);if(!v){v=document.createElement(c.video?'video':'audio');v.id=id;v.autoplay=true;v.playsInline=true;v.muted=id==='self';box.append(v)}if(v.srcObject!==src)v.srcObject=src};
 if(c.video)show('self',stream);pc.ontrack=e=>show('remote',e.streams[0]);controls(c);
-pc.onconnectionstatechange=()=>{if(call!==c)return;if(pc.connectionState==='connected'){clearTimeout(c.timer);callStatus('Гуфтугӯ идома дорад')}if(pc.connectionState==='failed')hangup(true,'Занг пайваст нашуд.')};return pc}
+pc.onconnectionstatechange=()=>{if(call!==c)return;if(pc.connectionState==='connected'){c.t0=c.t0||Date.now();clearTimeout(c.timer);callStatus('Гуфтугӯ идома дорад')}if(pc.connectionState==='failed')hangup(true,'Занг пайваст нашуд.')};return pc}
 const gathered=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();setTimeout(ok,3000);pc.addEventListener('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&ok())});
-async function startCall(u,video){if(call)return;const c=call={video,id:u.id,cid:String(Date.now())+Math.random().toString(36).slice(2)};
+async function startCall(u,video){if(call)return;const c=call={out:true,video,id:u.id,cid:String(Date.now())+Math.random().toString(36).slice(2)};
 callBox(u.name||'@'+u.username,isOnline(u.id)?'Занг меравад… Дӯст фаъол аст':'Занг меравад… Дӯст ҳоло фаъол нест',[red()]);tone(false);c.timer=setTimeout(()=>hangup(true,'Ҷавоб нашуд.'),45000);
 try{const pc=await connect(c);if(!pc)return;await pc.setLocalDescription(await pc.createOffer());await gathered(pc);if(call!==c)return;
 const r=await sig(u.id,'offer',{cid:c.cid,video:!!video,sdp:pc.localDescription});if(r.error){blockCheck();throw r.error}
-const m=await db.from('messages').insert({receiver:u.id,body:video?'📹 Видеозанг':'📞 Занги овозӣ'}).select('id').single();if(m.data){push(m.data.id);load()}}catch(x){if(call===c)hangup(false,'Занг нашуд: '+x.message)}}
+const m=await db.from('messages').insert({receiver:u.id,body:video?'📹 Видеозанг':'📞 Занги овозӣ'}).select('id').single();if(m.data){c.mid=m.data.id;push(m.data.id);logCall(c);load()}}catch(x){if(call===c)hangup(false,'Занг нашуд: '+x.message)}}
 async function ring(row){const d=row.data;if(call){if(call.cid!==d.cid)sig(row.sender,'end',{cid:d.cid}).then(()=>{});return}
 const c=call={id:row.sender,cid:d.cid,video:d.video};c.timer=setTimeout(()=>hangup(false),45000);
 const {data:u}=await db.from('profiles').select().eq('id',row.sender).maybeSingle();if(call!==c)return;
@@ -475,7 +492,7 @@ callBox(u?(u.name||'@'+u.username):'Tajgram',d.video?'Видеозанги во�
 try{const pc=await connect(c);if(!pc)return;await pc.setRemoteDescription(d.sdp);await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);if(call!==c)return;
 const r=await sig(c.id,'answer',{cid:c.cid,sdp:pc.localDescription});if(r.error)throw r.error}catch(x){if(call===c)hangup(true,'Занг нашуд: '+x.message)}}],['Рад','no',()=>hangup(true)]]);tone(true)}
 function onSignal({new:row}){const d=row.data;if(row.kind==='offer')return ring(row);if(!call||call.cid!==d.cid||call.id!==row.sender)return;
-if(row.kind==='end')hangup(false,'Занг анҷом ёфт.');else if(call.pc){stopTone();callStatus('Пайваст мешавад…');call.pc.setRemoteDescription(d.sdp).catch(()=>hangup(true,'Занг пайваст нашуд.'))}}
+if(row.kind==='end')hangup(false,'Занг анҷом ёфт.');else if(call.pc){call.answered=true;stopTone();callStatus('Пайваст мешавад…');call.pc.setRemoteDescription(d.sdp).catch(()=>hangup(true,'Занг пайваст нашуд.'))}}
 async function missed(){const {data}=await db.from('call_signals').select().eq('receiver',me.id).gt('created_at',new Date(Date.now()-40000).toISOString()).order('id');
 const o=data?.filter(r=>r.kind==='offer').pop();if(o&&!data.some(r=>r.kind==='end'&&r.data.cid===o.data.cid))ring(o)}
 function callListen(){db.channel('calls').on('postgres_changes',{event:'INSERT',schema:'public',table:'call_signals',filter:'receiver=eq.'+me.id},onSignal).subscribe(s=>{if(s==='SUBSCRIBED')missed()})}
