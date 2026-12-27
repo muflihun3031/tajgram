@@ -88,11 +88,16 @@ if(!L.isConnected||gid!==id)return;if(error)return say('Хато: '+error.messag
 const need=[...new Set(data.map(m=>m.sender))].filter(x=>!names.has(x));if(need.length){const r=await db.from('profiles').select().in('id',need);r.data?.forEach(u=>names.set(u.id,u.name||'@'+u.username));if(!L.isConnected||gid!==id)return}
 const files=data.map(m=>m.image||m.audio).filter(k=>k&&!(urls.get(k)?.until>Date.now()));
 if(files.length){const s=await db.storage.from('gchat').createSignedUrls(files,86400);(s.data||[]).forEach(x=>{if(x.signedUrl)urls.set(x.path,{url:x.signedUrl,until:Date.now()+80000000})});if(!L.isConnected||gid!==id)return}
-let added=false;data.reverse().forEach(m=>{if(L.querySelector(`[data-g="${m.id}"]`))return;added=true;const d=document.createElement('div'),t=document.createElement('span'),s=document.createElement('small');d.dataset.g=m.id;d.className='m'+(m.sender===me.id?' mine':'');
+const have=new Set(data.map(m=>String(m.id)));L.querySelectorAll('[data-g]').forEach(n=>{if(!have.has(n.dataset.g))n.remove()});
+let added=false;data.reverse().forEach(m=>{if(L.querySelector(`[data-g="${m.id}"]`))return;added=true;const d=document.createElement('div'),t=document.createElement('span'),s=document.createElement('small');d.dataset.g=m.id;d.className='m'+(m.sender===me.id?' mine':'');if(m.sender===me.id)d.oncontextmenu=e=>{e.preventDefault();delGroup(m)};
 if(m.sender!==me.id){const n=document.createElement('b');n.className='who';n.textContent=names.get(m.sender)||'';d.append(n)}const pic=m.image&&urls.get(m.image),voice=m.audio&&urls.get(m.audio);
 if(pic){const a=document.createElement('a'),im=document.createElement('img');a.href=pic.url;a.target='_blank';im.src=pic.url;im.alt='Расм';im.onload=()=>L.scrollTop=L.scrollHeight;a.append(im);t.append(a)}else if(voice){const au=document.createElement('audio');au.controls=true;au.preload='metadata';au.src=voice.url;t.append(au)}else t.textContent=m.body;
 s.textContent=when(m.created_at);d.append(t,s);L.append(d)});if(added)L.scrollTop=L.scrollHeight}
-function groupListen(){db.channel('groups').on('postgres_changes',{event:'INSERT',schema:'public',table:'group_messages'},groupLoad).subscribe(s=>{if(s==='SUBSCRIBED')groupLoad()})}
+async function delGroup(m){if(!confirm('Ин паём барои ҳама нест шавад?'))return;
+const {data,error}=await db.from('group_messages').delete().eq('id',m.id).select();
+if(error||!data.length)return say('Паём нест нашуд'+(error?': '+error.message:'.'));
+const file=m.image||m.audio;if(file)await db.storage.from('gchat').remove([file]);say('');groupLoad()}
+function groupListen(){db.channel('groups').on('postgres_changes',{event:'*',schema:'public',table:'group_messages'},groupLoad).subscribe(s=>{if(s==='SUBSCRIBED')groupLoad()})}
 function settings(){const L=page('Танзимот','Танзимот');L.append(row(ava(me),me.name||'@'+me.username,'Профил, расм ва огоҳинома',profile),
 row(dot('⎋'),'Баромадан','Аз ҳисоб берун шудан',async()=>{if(!confirm('Аз Tajgram мебароед?'))return;hangup(true);await unsubscribe();await db.removeAllChannels();await db.auth.signOut();auth()}))}
 let seq=0;
