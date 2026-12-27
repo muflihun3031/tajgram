@@ -70,6 +70,8 @@ html.dark .who,html.dark .q b,html.dark header.chat-bar small{color:#7fb0ff}
 .pop .rx{display:flex;justify-content:center;border-bottom:1px solid #8883}.pop .rx button{width:auto;padding:8px 9px;font-size:24px}
 .rc{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.rc button{padding:2px 8px;border-radius:12px;font-size:14px;background:#8882;color:inherit}.rc button.my{outline:1px solid #0757ee}
 .info{text-align:center;padding:12px;overflow-wrap:anywhere;white-space:pre-wrap}
+html.wp.wp #log{background:var(--wp) center/cover}
+#pin{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid #8883}#pin span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;cursor:pointer}#pin button{background:none;color:#71809d;padding:4px 8px}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
@@ -262,7 +264,17 @@ Email-и худро тасдиқ кунед.|Подтвердите свой ema
 🎬 Видео|🎬 Видео|🎬 Video|🎬 ویدیو
 Видео фиристода мешавад…|Видео отправляется…|Sending video…|در حال ارسال ویدیو…
 Видео аз 10 МБ калон аст.|Видео больше 10 МБ.|The video is over 10 MB.|ویدیو بزرگ‌تر از ۱۰ مگابایت است.
-Видео нарафт: |Видео не отправлено: |Video not sent: |ویدیو ارسال نشد: `;
+Видео нарафт: |Видео не отправлено: |Video not sent: |ویدیو ارسال نشد: 
+Маҳкам кардани паём|Закрепить сообщение|Pin message|سنجاق کردن پیام
+Кӣ хонд|Кто прочитал|Read by|چه کسی خواند
+Ҳоло касе нахондааст.|Пока никто не прочитал.|No one has read it yet.|هنوز کسی نخوانده است.
+Акси замина|Обои чата|Chat wallpaper|پس‌زمینه گفتگو
+Аз галерея|Из галереи|From gallery|از گالری
+Оддӣ|Стандартные|Default|پیش‌فرض
+Осмонӣ|Небесный|Sky|آسمانی
+Сабз|Зелёный|Green|سبز
+Гулобӣ|Розовый|Pink|صورتی
+Шаб|Ночь|Night|شب`;
 const COL=['ru','en','fa'].indexOf(LANG)+1,MAP=new Map(),PRE=[];
 if(COL)DICT.split('\n').forEach(l=>{const p=l.split('|');if(p[0].endsWith(' '))PRE.push([p[0],p[COL]]);else MAP.set(p[0],p[COL])});
 function tr(s){const k=s.trim();if(MAP.has(k))return s.replace(k,MAP.get(k));
@@ -362,14 +374,20 @@ const have=new Set(data.map(m=>String(m.id)));L.querySelectorAll('[data-g]').for
 let added=false;data.reverse().forEach(m=>{const old=L.querySelector(`[data-g="${m.id}"]`);if(old&&old.dataset.b===m.body)return;if(!old)added=true;const d=document.createElement('div'),t=document.createElement('span'),s=document.createElement('small');d.msg=m;d.dataset.g=m.id;d.dataset.b=m.body;d.className='m'+(m.sender===me.id?' mine':'');d.oncontextmenu=e=>{e.preventDefault();const mine=m.sender===me.id;menuFor(m,mine?me.name||'@'+me.username:names.get(m.sender)||'',mine&&delGroup)};
 if(m.sender!==me.id){const n=document.createElement('b');n.className='who';n.textContent=names.get(m.sender)||'';d.append(n)}const pic=m.image&&urls.get(m.image),voice=m.audio&&urls.get(m.audio);
 if(pic){const a=document.createElement('a'),im=document.createElement('img');a.href=pic.url;a.target='_blank';im.src=pic.url;im.alt='Расм';im.onload=()=>L.scrollTop=L.scrollHeight;a.append(im);t.append(a)}else if(voice){const au=document.createElement('audio');au.controls=true;au.preload='metadata';au.src=voice.url;t.append(au)}else fill(t,m);
-if(m.reply)d.append(quote(m.reply));s.textContent=(m.edited?tr('таҳриршуда')+' · ':'')+when(m.created_at);d.append(t,s);old?old.replaceWith(d):L.append(d)});if(added)L.scrollTop=L.scrollHeight;paintReacts()}
+if(m.reply)d.append(quote(m.reply));s.textContent=(m.edited?tr('таҳриршуда')+' · ':'')+when(m.created_at);d.stamp=s.textContent;d.append(t,s);old?old.replaceWith(d):L.append(d)});if(added)L.scrollTop=L.scrollHeight;paintReacts();paintPin();paintReads();markGroup(id)}
 async function delGroup(m){if(!confirm('Ин паём барои ҳама нест шавад?'))return;
 const {data,error}=await db.from('group_messages').delete().eq('id',m.id).select();
 if(error||!data.length)return say('Паём нест нашуд'+(error?': '+error.message:'.'));
 const file=m.image||m.audio||m.file;if(file)await db.storage.from('gchat').remove([file]);say('');groupLoad()}
 function groupListen(){db.channel('groups').on('postgres_changes',{event:'*',schema:'public',table:'group_messages'},()=>{if($('#body[data-groups]'))groups();else groupLoad()}).subscribe(s=>{if(s==='SUBSCRIBED')groupLoad()})}
 function language(){const L=page('Забон','Танзимот');LANGS.forEach(([c,n])=>L.append(row(dot(c.toUpperCase()),n,c===LANG?'✓':'',()=>setLang(c))))}
-function settings(){const L=page('Танзимот','Танзимот');const night=document.documentElement.classList.contains('dark');L.append(row(dot('🌙'),'Ҳолати торик',night?'Фаъол':'Хомӯш',()=>{setDark(!night);settings()}));L.append(row(dot('🌐'),'Забон',LANGS.find(x=>x[0]===LANG)?.[1]||'',language));L.append(row(ava(me),me.name||'@'+me.username,'Профил, расм ва огоҳинома',profile),
+const WP={'Оддӣ':'','Осмонӣ':'linear-gradient(160deg,#bfe6ff,#e9d9ff)','Сабз':'linear-gradient(160deg,#c9efc4,#f3f7c9)','Гулобӣ':'linear-gradient(160deg,#ffd6e3,#ffe9cf)','Шаб':'linear-gradient(160deg,#0b1f3a,#32215c)'};
+function applyWp(){let v='';try{v=localStorage.getItem('wp')||''}catch(x){}const h=document.documentElement;h.classList.toggle('wp',!!v);v?h.style.setProperty('--wp',v):h.style.removeProperty('--wp')}
+function setWp(v){try{localStorage.setItem('wp',v)}catch(x){return say('Захира нашуд: '+x.message)}applyWp();settings()}
+function wallpaper(){const L=page('Акси замина','Танзимот');Object.entries(WP).forEach(([n,v])=>{const d=dot('');d.style.background=v||'#eef3fc';L.append(row(d,n,'',()=>setWp(v)))});
+L.append(row(dot('🖼'),'Аз галерея','',()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{if(!i.files[0])return;try{const b=await shrink(i.files[0]),r=new FileReader();r.onload=()=>setWp('url("'+r.result+'")');r.readAsDataURL(b)}catch(x){say('Захира нашуд: '+x.message)}};i.click()}))}
+applyWp();
+function settings(){const L=page('Танзимот','Танзимот');const night=document.documentElement.classList.contains('dark');L.append(row(dot('🌙'),'Ҳолати торик',night?'Фаъол':'Хомӯш',()=>{setDark(!night);settings()}));L.append(row(dot('🌐'),'Забон',LANGS.find(x=>x[0]===LANG)?.[1]||'',language));L.append(row(dot('🖼'),'Акси замина','',wallpaper),row(ava(me),me.name||'@'+me.username,'Профил, расм ва огоҳинома',profile),
 row(dot('⎋'),'Баромадан','Аз ҳисоб берун шудан',async()=>{if(!confirm('Аз Tajgram мебароед?'))return;hangup(true);await unsubscribe();await db.removeAllChannels();await db.auth.signOut();auth()}))}
 let seq=0;
 const when=s=>{const d=new Date(s);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru',{day:'2-digit',month:'2-digit'})};
@@ -482,7 +500,7 @@ const end=()=>{L.removeEventListener('click',tap,true);picked().forEach(d=>d.cla
 x.onclick=end;go.onclick=()=>{const list=picked().map(d=>d.msg);if(!list.length)return;end();forwardTo(list)};
 setReply(null);$('#sheet')?.remove();const f=$('form.send');f.classList.add('gone');f.before(bar);toggle(L.querySelector(`[data-id="${id}"],[data-g="${id}"]`))}
 function menuFor(m,who,remove){if($('#selbar'))return;const text=(m.body.startsWith('📍 ')?'📍 Геопозиция':callInfo(m)?callInfo(m).title:m.body).replace(/\n/g,' ').slice(0,100);
-const items=[];if(!noLink||m.group_id)items.push(['Ҷавоб додан',()=>setReply(who+'\n'+text)]);if(m.sender===me.id&&(!noLink||m.group_id)&&!m.image&&!m.audio&&!m.file&&!callInfo(m)&&!/^(📍|👤)/.test(m.body))items.push(['Таҳрир кардан',()=>setEdit(m)]);if(!callInfo(m))items.push(['Фиристодан ба чати дигар',()=>forwardTo([m])],['Интихоб кардан',()=>selectMode(m.id)]);if(remove)items.push(['Нест кардан',()=>remove(m)]);const box=popup(items);
+const items=[];if(!noLink||m.group_id)items.push(['Ҷавоб додан',()=>setReply(who+'\n'+text)]);if(m.sender===me.id&&(!noLink||m.group_id)&&!m.image&&!m.audio&&!m.file&&!callInfo(m)&&!/^(📍|👤)/.test(m.body))items.push(['Таҳрир кардан',()=>setEdit(m)]);if(!callInfo(m))items.push(['Фиристодан ба чати дигар',()=>forwardTo([m])],['Интихоб кардан',()=>selectMode(m.id)]);if(!callInfo(m)&&(!noLink||m.group_id))items.push(['Маҳкам кардани паём',()=>pinMsg(m)]);if(m.group_id&&m.sender===me.id)items.push(['Кӣ хонд',()=>whoRead(m)]);if(remove)items.push(['Нест кардан',()=>remove(m)]);const box=popup(items);
 if(!callInfo(m)&&(!noLink||m.group_id)){const r=document.createElement('div');r.className='rx';r.dir='ltr';['❤️','👍','😂','😮','😢','🙏'].forEach(e=>r.append(trash(e,()=>{box.parentNode.remove();react(m,e)})));box.prepend(r)}}
 async function react(m,e){const kind=m.group_id?'g':'m',msg=String(m.id),mine={kind,msg,user_id:me.id};
 const old=await db.from('reactions').select('emoji').match(mine).maybeSingle();if(old.error)return say('Хато: '+old.error.message);
@@ -495,6 +513,23 @@ const end=L.scrollHeight-L.scrollTop-L.clientHeight<40;
 nodes.forEach(d=>{const list=r.data.filter(x=>x.msg===String(d.msg.id)),sum=new Map();list.forEach(x=>sum.set(x.emoji,(sum.get(x.emoji)||0)+1));d.querySelector('.rc')?.remove();if(!sum.size)return;
 const row=document.createElement('div');row.className='rc';sum.forEach((n,e)=>{const b=trash(e+(n>1?' '+n:''),()=>react(d.msg,e));if(list.some(x=>x.emoji===e&&x.user_id===me.id))b.className='my';row.append(b)});d.insertBefore(row,d.lastChild)});
 if(end)L.scrollTop=L.scrollHeight}
+const chatKey=()=>peer?[me.id,peer.id].sort().join(':'):'g:'+gid;
+async function pinMsg(m){const chat=chatKey();await db.from('pins').delete().eq('chat',chat);const r=await db.from('pins').insert({chat,kind:m.group_id?'g':'m',msg:String(m.id)});if(r.error)return say('Хато: '+r.error.message);paintPin()}
+let pinRun=0;
+async function paintPin(){const L=$('#log');if(!L||!me||!(peer||gid))return;const run=++pinRun,chat=chatKey(),group=!peer,r=await db.from('pins').select().eq('chat',chat).order('created_at',{ascending:false}).limit(1);
+if(r.error||run!==pinRun||!L.isConnected)return;const pin=r.data[0];let m;
+if(pin){const q=await db.from(group?'group_messages':'messages').select().eq('id',pin.msg).maybeSingle();if(run!==pinRun||!L.isConnected)return;m=q.data;if(m&&!fresh(m,(group?'g:'+gid:'c:'+peer.id)))m=null}
+$('#pin')?.remove();if(!m)return;const bar=document.createElement('div'),t=document.createElement('span'),x=document.createElement('button');bar.id='pin';t.textContent='📌 '+m.body.replace(/\n/g,' ');x.type='button';x.textContent='✕';
+t.onclick=()=>L.querySelector(`[data-id="${m.id}"],[data-g="${m.id}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});
+x.onclick=async()=>{const d=await db.from('pins').delete().eq('chat',chat);if(d.error)return say('Хато: '+d.error.message);paintPin()};bar.append(t,x);L.before(bar)}
+let reads=[];
+async function paintReads(){const L=$('#log'),id=gid;if(!L||!id||peer)return;const r=await db.from('group_reads').select().eq('group_id',String(id));if(r.error||!L.isConnected||gid!==id)return;reads=r.data;
+L.querySelectorAll('.m.mine').forEach(d=>{if(!d.msg?.group_id)return;const n=readers(d.msg).length;d.lastChild.textContent=d.stamp+(n?' ✓✓ '+n:' ✓')})}
+const readers=m=>reads.filter(x=>x.user_id!==me.id&&new Date(x.at)>=new Date(m.created_at));
+function markGroup(id){if(!document.hidden)db.rpc('mark_group_read',{g:id}).then(()=>paintReads())}
+async function whoRead(m){await paintReads();const list=readers(m);if(!list.length)return say('Ҳоло касе нахондааст.');const r=await db.from('profiles').select().in('id',list.map(x=>x.user_id));if(r.error)return say('Хато: '+r.error.message);
+popup(r.data.map(u=>[(u.name||'@'+u.username)+' · '+when(list.find(x=>x.user_id===u.id).at),()=>{}]))}
+function extraListen(){db.channel('extra').on('postgres_changes',{event:'*',schema:'public',table:'pins'},paintPin).on('postgres_changes',{event:'*',schema:'public',table:'group_reads'},paintReads).subscribe()}
 function reactListen(){db.channel('rx').on('postgres_changes',{event:'*',schema:'public',table:'reactions'},paintReacts).subscribe()}
 function fill(el,m){const ci=!m.group_id&&callInfo(m);if(ci){const t=document.createElement('b'),n=document.createElement('span');t.textContent=ci.title;if(ci.missed)t.style.color='#d92d20';n.textContent=ci.state;n.style.display='block';el.append(t,n);return}
 const doc=m.file&&urls.get(m.file),loc=/^📍 (-?[\d.]+,-?[\d.]+)$/.exec(m.body),who=/^👤 (.*)\n(.+)$/.exec(m.body);
@@ -563,7 +598,7 @@ const d=document.createElement('div');d.msg=m;d.dataset.id=m.id;d.dataset.b=m.bo
 const pic=m.image&&urls.get(m.image),voice=m.audio&&urls.get(m.audio);if(m.reply)d.append(quote(m.reply));
 if(pic){const a=document.createElement('a'),im=document.createElement('img');a.href=pic.url;a.target='_blank';im.src=pic.url;im.alt='Расм';im.onload=()=>L.scrollTop=L.scrollHeight;a.append(im);d.append(a)}
 else if(voice){const au=document.createElement('audio');au.controls=true;au.preload='metadata';au.src=voice.url;d.append(au)}else fill(d,m);
-const t=document.createElement('small');t.textContent=stamp;d.append(t);old?old.replaceWith(d):L.append(d)});if(added)L.scrollTop=L.scrollHeight;paintReacts();
+const t=document.createElement('small');t.textContent=stamp;d.append(t);old?old.replaceWith(d):L.append(d)});if(added)L.scrollTop=L.scrollHeight;paintReacts();paintPin();
 if(!document.hidden&&data.some(m=>m.receiver===me.id&&m.read_at===null))await db.from('messages').update({read_at:new Date().toISOString()}).eq('sender',p).eq('receiver',me.id).is('read_at',null)}
 function refresh(){peer?load():find()}
 let live=null,typingUntil=0,sentTyping=0;
@@ -640,8 +675,8 @@ async function missed(){const {data}=await db.from('call_signals').select().eq('
 const o=data?.filter(r=>r.kind==='offer').pop();if(o&&!data.some(r=>r.kind==='end'&&r.data.cid===o.data.cid))ring(o)}
 function callListen(){db.channel('calls').on('postgres_changes',{event:'INSERT',schema:'public',table:'call_signals',filter:'receiver=eq.'+me.id},onSignal).subscribe(s=>{if(s==='SUBSCRIBED')missed()})}
 window.addEventListener('pagehide',()=>hangup(true));
-function listen(){db.removeAllChannels().then(()=>presence()||callListen()||groupListen()||reactListen()||db.channel('msg').on('postgres_changes',{event:'*',schema:'public',table:'messages'},refresh).subscribe(s=>{if(s==='SUBSCRIBED')refresh()}))}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){refresh();blockCheck()}});
+function listen(){db.removeAllChannels().then(()=>presence()||callListen()||groupListen()||reactListen()||extraListen()||db.channel('msg').on('postgres_changes',{event:'*',schema:'public',table:'messages'},refresh).subscribe(s=>{if(s==='SUBSCRIBED')refresh()}))}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){refresh();blockCheck();if(gid&&!peer)groupLoad()}});
 db.auth.getSession().then(({data})=>{if(data.session)return /type=recovery/.test(hashAtStart)?newPassword(data.session.user.id):start(data.session.user.id);auth();if(/error_code=/.test(hashAtStart))say('Пайванд кӯҳна шудааст ё аллакай истифода шудааст. Аз нав дархост кунед.')});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
