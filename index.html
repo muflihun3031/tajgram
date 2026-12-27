@@ -29,6 +29,7 @@ header.chat-bar{background:#fff;color:#0b1f57;gap:10px;padding:10px;border-botto
 #log{background:#eef3fc;gap:6px}.m{border-radius:18px 18px 18px 6px;box-shadow:0 1px 2px #0b1f5714}.m.mine{background:#0757ee;color:#fff;border-radius:18px 18px 6px 18px}.m.mine small{color:#cfe0ff}.m img{max-height:360px;object-fit:cover}
 #log+.muted:empty{display:none}#log+.muted{padding:4px 12px;font-size:13px}form.send{border-top:1px solid #e8edf7}form.send input{background:#eef3fc;border:0;border-radius:24px}form.send #att{background:none;color:#0757ee;font-size:22px}
 .pick{display:flex;align-items:center;gap:12px;padding:10px 4px}.pick input{width:22px;height:22px;flex:none}.who{display:block;font-size:13px;color:#0757ee}header.chat-bar .send{flex:none}
+header.chat-bar{gap:7px}header.chat-bar #more{background:none;width:24px}#menu{padding:8px 10px;text-align:right;border-bottom:1px solid #e8edf7}#menu button,#blocked button{background:#fdecea;color:#b42318}#blocked{padding:14px 14px calc(14px + env(safe-area-inset-bottom));text-align:center;border-top:1px solid #e8edf7;color:#71809d}#blocked button{display:block;width:100%;margin-top:8px;background:#eef4ff;color:#0757ee}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
@@ -115,10 +116,23 @@ users.forEach(u=>{const b=document.createElement('button'),x=last.get(u.id),top=
 b.className='user';b.dataset.u=u.id;top.className='top';text.className='last';name.textContent=u.name||'@'+u.username;time.textContent=x?when(x.created_at):'';
 text.textContent=x?(x.sender===me.id?'Шумо: ':'')+x.body:'Чатро оғоз кунед';top.append(name,time);const c=(m.data||[]).filter(y=>y.sender===u.id&&y.receiver===me.id&&y.read_at===null).length;if(c){const g=document.createElement('span');g.className='badge';g.textContent=c;time.append(' ',g)}const box=document.createElement('div');box.append(top,text);b.append(ava(u),box);b.onclick=()=>chat(u);$('#list').append(b)});status()}
 function chat(u){peer=u;A.innerHTML=`<header><button id="back" aria-label="Бозгашт">‹</button><b></b></header><div id="log"></div><p class="muted" id="err"></p><form class="send"><input id="file" type="file" accept="image/*" hidden><input id="t" placeholder="Паём нависед…" maxlength="2000" autocomplete="off"><button type="button" id="att" aria-label="Расм">📎</button><button type="button" id="mic" aria-label="Фиристодан ё сабти овоз"></button></form>`;
-$('header b').textContent=u.name||'@'+u.username;$('header b').before(ava(u));$('header').className='chat-bar';const cb=document.createElement('button');cb.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.25.2 2.450.57 3.600a1 1 0 0 1-.25 1z"/></svg>';cb.style.color='#0757ee';cb.setAttribute('aria-label','Занги овозӣ');cb.onclick=()=>startCall(u);const vb=document.createElement('button');vb.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16.5 10.500 22 7v10l-5.500-3.500z"/></svg>';vb.style.color='#0757ee';vb.setAttribute('aria-label','Видеозанг');vb.onclick=()=>startCall(u,true);$('header').append(vb,cb);const st=document.createElement('small');st.id='st';$('header b').append(st);typingUntil=0;status();$('#back').onclick=()=>{stopRec(false);list()};composer(u);
+$('header b').textContent=u.name||'@'+u.username;$('header b').before(ava(u));$('header').className='chat-bar';const cb=document.createElement('button');cb.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.25.2 2.450.57 3.600a1 1 0 0 1-.25 1z"/></svg>';cb.style.color='#0757ee';cb.setAttribute('aria-label','Занги овозӣ');cb.onclick=()=>startCall(u);const vb=document.createElement('button');vb.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16.5 10.500 22 7v10l-5.500-3.500z"/></svg>';vb.style.color='#0757ee';vb.setAttribute('aria-label','Видеозанг');vb.onclick=()=>startCall(u,true);const more=document.createElement('button');more.id='more';more.textContent='⋮';more.setAttribute('aria-label','Меню');$('header').append(vb,cb,more);
+const menu=document.createElement('div');menu.id='menu';menu.hidden=true;const bb=document.createElement('button');bb.textContent='🚫 Блок кардан';bb.onclick=()=>block(u);menu.append(bb);$('header').after(menu);more.onclick=()=>menu.hidden=!menu.hidden;noLink=false;const st=document.createElement('small');st.id='st';$('header b').append(st);typingUntil=0;status();$('#back').onclick=()=>{stopRec(false);list()};composer(u);
 $('form').onsubmit=async e=>{e.preventDefault();const i=$('#t'),body=i.value.trim();if(!body)return;i.value='';icon();
-const {data,error}=await db.from('messages').insert({receiver:u.id,body}).select('id').single();if(error){i.value=body;icon();return say('Паём нарафт: '+error.message)}say('');push(data.id);load()};load()}
+const {data,error}=await db.from('messages').insert({receiver:u.id,body}).select('id').single();if(error){i.value=body;icon();blockCheck();return say('Паём нарафт: '+error.message)}say('');push(data.id);load()};load();blockCheck()}
 const urls=new Map();
+let noLink=false;
+async function blockCheck(){const u=peer;if(!u)return;
+const [any,mine]=await Promise.all([db.rpc('has_block',{other:u.id}),db.from('blocks').select('blocked').eq('blocked',u.id)]);
+if(peer!==u||!$('#menu'))return;if(any.error||mine.error)return say('Хато: '+(any.error||mine.error).message);
+noLink=any.data;const iBlocked=mine.data.length>0;
+$('form').style.display=noLink?'none':'';A.querySelectorAll('header button:not(#back):not(#more)').forEach(b=>b.style.display=noLink?'none':'');
+$('#more').style.display=iBlocked?'none':'';if(iBlocked)$('#menu').hidden=true;$('#blocked')?.remove();status();if(!noLink)return;
+stopRec(false);holding=false;const box=document.createElement('div');box.id='blocked';box.textContent=iBlocked?'Шумо ин корбарро блок кардед.':'Ба ин корбар паём ва занг фиристода намешавад.';
+if(iBlocked){const b=document.createElement('button');b.textContent='Аз блок баровардан';b.onclick=()=>unblock(u);box.append(b)}A.append(box)}
+async function block(u){if(!confirm((u.name||'@'+u.username)+'-ро блок мекунед?'))return;
+const {error}=await db.from('blocks').insert({blocked:u.id});if(peer!==u)return;if(error&&error.code!=='23505')return say('Блок нашуд: '+error.message);$('#menu').hidden=true;say('');blockCheck()}
+async function unblock(u){const {error}=await db.from('blocks').delete().eq('blocked',u.id);if(peer!==u)return;if(error)return say('Хато: '+error.message);say('');blockCheck()}
 function composer(u){$('#att').onclick=()=>rec?stopRec(false):$('#file').click();const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
 mb.onclick=()=>{if(!rec&&typed())$('form').requestSubmit()};
 mb.onpointerdown=e=>{e.preventDefault();if(typed()||rec||e.button)return;mb.setPointerCapture(e.pointerId);x0=e.clientX;holding=true;startRec(u)};
@@ -186,8 +200,8 @@ function refresh(){peer?load():find()}
 let live=null,typingUntil=0,sentTyping=0;
 const isOnline=id=>!!live&&!!live.presenceState()[id];
 function status(){A.querySelectorAll('[data-u]').forEach(n=>n.classList.toggle('online',isOnline(n.dataset.u)));
-const e=$('#st');if(e&&peer)e.textContent=Date.now()<typingUntil?'менависад…':isOnline(peer.id)?'онлайн':''}
-function typing(){if(!live||!peer||!$('#t').value||Date.now()-sentTyping<2000)return;sentTyping=Date.now();live.send({type:'broadcast',event:'typing',payload:{from:me.id,to:peer.id}})}
+const e=$('#st');if(e&&peer)e.textContent=noLink?'':Date.now()<typingUntil?'менависад…':isOnline(peer.id)?'онлайн':''}
+function typing(){if(!live||!peer||noLink||!$('#t').value||Date.now()-sentTyping<2000)return;sentTyping=Date.now();live.send({type:'broadcast',event:'typing',payload:{from:me.id,to:peer.id}})}
 function presence(){const c=db.channel('online',{config:{presence:{key:me.id}}});live=c;
 c.on('presence',{event:'sync'},status).on('broadcast',{event:'typing'},({payload:p})=>{if(p.to!==me.id||!peer||p.from!==peer.id)return;typingUntil=Date.now()+3000;status();setTimeout(status,3100)})
 .subscribe(s=>{if(s==='SUBSCRIBED'&&!document.hidden)c.track({at:Date.now()})})}
@@ -238,7 +252,7 @@ const gathered=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return 
 async function startCall(u,video){if(call)return;const c=call={video,id:u.id,cid:String(Date.now())+Math.random().toString(36).slice(2)};
 callBox(u.name||'@'+u.username,isOnline(u.id)?'Занг меравад… Дӯст фаъол аст':'Занг меравад… Дӯст ҳоло фаъол нест',[red()]);tone(false);c.timer=setTimeout(()=>hangup(true,'Ҷавоб нашуд.'),45000);
 try{const pc=await connect(c);if(!pc)return;await pc.setLocalDescription(await pc.createOffer());await gathered(pc);if(call!==c)return;
-const r=await sig(u.id,'offer',{cid:c.cid,video:!!video,sdp:pc.localDescription});if(r.error)throw r.error;
+const r=await sig(u.id,'offer',{cid:c.cid,video:!!video,sdp:pc.localDescription});if(r.error){blockCheck();throw r.error}
 const m=await db.from('messages').insert({receiver:u.id,body:video?'📹 Видеозанг':'📞 Занги овозӣ'}).select('id').single();if(m.data){push(m.data.id);load()}}catch(x){if(call===c)hangup(false,'Занг нашуд: '+x.message)}}
 async function ring(row){const d=row.data;if(call){if(call.cid!==d.cid)sig(row.sender,'end',{cid:d.cid}).then(()=>{});return}
 const c=call={id:row.sender,cid:d.cid,video:d.video};c.timer=setTimeout(()=>hangup(false),45000);
@@ -253,7 +267,7 @@ const o=data?.filter(r=>r.kind==='offer').pop();if(o&&!data.some(r=>r.kind==='en
 function callListen(){db.channel('calls').on('postgres_changes',{event:'INSERT',schema:'public',table:'call_signals',filter:'receiver=eq.'+me.id},onSignal).subscribe(s=>{if(s==='SUBSCRIBED')missed()})}
 window.addEventListener('pagehide',()=>hangup(true));
 function listen(){db.removeAllChannels().then(()=>presence()||callListen()||groupListen()||db.channel('msg').on('postgres_changes',{event:'*',schema:'public',table:'messages'},refresh).subscribe(s=>{if(s==='SUBSCRIBED')refresh()}))}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)refresh()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){refresh();blockCheck()}});
 db.auth.getSession().then(({data})=>{if(data.session)return /type=recovery/.test(hashAtStart)?newPassword(data.session.user.id):start(data.session.user.id);auth();if(/error_code=/.test(hashAtStart))say('Пайванд кӯҳна шудааст ё аллакай истифода шудааст. Аз нав дархост кунед.')});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
