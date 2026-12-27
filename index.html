@@ -30,9 +30,149 @@ header.chat-bar{background:#fff;color:#0b1f57;gap:10px;padding:10px;border-botto
 #log+.muted:empty{display:none}#log+.muted{padding:4px 12px;font-size:13px}form.send{border-top:1px solid #e8edf7}form.send input{background:#eef3fc;border:0;border-radius:24px}form.send #att{background:none;color:#0757ee;font-size:22px}
 .pick{display:flex;align-items:center;gap:12px;padding:10px 4px}.pick input{width:22px;height:22px;flex:none}.who{display:block;font-size:13px;color:#0757ee}header.chat-bar .send{flex:none}
 header.chat-bar{gap:7px}header.chat-bar #more{background:none;width:24px}#menu{padding:8px 10px;text-align:right;border-bottom:1px solid #e8edf7}#menu button,#blocked button{background:#fdecea;color:#b42318}#blocked{padding:14px 14px calc(14px + env(safe-area-inset-bottom));text-align:center;border-top:1px solid #e8edf7;color:#71809d}#blocked button{display:block;width:100%;margin-top:8px;background:#eef4ff;color:#0757ee}
+[dir=rtl] .user{text-align:right}[dir=rtl] .m small,[dir=rtl] #menu{text-align:left}#lm{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:max(8px,calc(50vw - 252px));background:none;color:#0757ee;font-size:28px;line-height:1;padding:8px 14px}#langs{position:fixed;top:calc(58px + env(safe-area-inset-top,0px));right:max(12px,calc(50vw - 248px));background:#fff;border-radius:14px;box-shadow:0 4px 18px #0b1f5733;padding:6px;min-width:160px}#langs>div{border-top:1px solid #eef1f7}#langs button{display:block;width:100%;background:none;color:#10234e;text-align:start}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
+const LANG=(()=>{try{return localStorage.getItem('lang')||'tg'}catch(x){return 'tg'}})();
+const LANGS=[['tg','Тоҷикӣ'],['ru','Русский'],['en','English'],['fa','فارسی']];
+const setLang=l=>{try{localStorage.setItem('lang',l)}catch(x){}location.reload()};
+const DICT=`Бор шуда истодааст…|Загрузка…|Loading…|در حال بارگذاری…
+Интернетро санҷед ва саҳифаро аз нав кушоед.|Проверьте интернет и откройте страницу снова.|Check your internet and reload the page.|اینترنت را بررسی و صفحه را دوباره باز کنید.
+Парол (камаш 6 аломат)|Пароль (минимум 6 символов)|Password (at least 6 characters)|رمز (حداقل ۶ نویسه)
+Даромадан|Войти|Sign in|ورود
+Сабти ном|Регистрация|Sign up|ثبت‌نام
+Паролро фаромӯш кардам|Забыли пароль?|Forgot password?|رمز را فراموش کرده‌ام
+Интизор шавед…|Подождите…|Please wait…|صبر کنید…
+Email-и худро тасдиқ кунед.|Подтвердите свой email.|Confirm your email.|ایمیل خود را تأیید کنید.
+Аввал email-и худро нависед.|Сначала введите email.|Enter your email first.|ابتدا ایمیل را بنویسید.
+Фиристода мешавад…|Отправляется…|Sending…|در حال ارسال…
+Мактуб фиристода шуд. Почтаро санҷед.|Письмо отправлено. Проверьте почту.|Email sent. Check your inbox.|ایمیل فرستاده شد. صندوق خود را ببینید.
+Пайванд кӯҳна шудааст ё аллакай истифода шудааст. Аз нав дархост кунед.|Ссылка устарела или уже использована. Запросите снова.|The link expired or was already used. Request a new one.|پیوند منقضی یا استفاده شده است. دوباره درخواست کنید.
+Пароли нав|Новый пароль|New password|رمز جدید
+Пароли нав (камаш 6 аломат)|Новый пароль (минимум 6 символов)|New password (at least 6 characters)|رمز جدید (حداقل ۶ نویسه)
+Захира кардан|Сохранить|Save|ذخیره
+Номи корбарӣ интихоб кунед|Выберите имя пользователя|Choose a username|نام کاربری انتخاب کنید
+масалан ali_95|например ali_95|e.g. ali_95|مثلاً ali_95
+3–20 ҳарфи хурди лотинӣ, рақам ё _|3–20 строчных латинских букв, цифр или _|3–20 lowercase Latin letters, digits or _|۳ تا ۲۰ حرف کوچک لاتین، رقم یا _
+Ин ном банд аст.|Это имя занято.|This name is taken.|این نام گرفته شده است.
+Чатҳо|Чаты|Chats|گفتگوها
+Зангҳо|Звонки|Calls|تماس‌ها
+Гурӯҳҳо|Группы|Groups|گروه‌ها
+Танзимот|Настройки|Settings|تنظیمات
+Ҷустуҷӯ…|Поиск…|Search…|جستجو…
+Ҳоло занг нест.|Звонков пока нет.|No calls yet.|هنوز تماسی نیست.
+Гурӯҳи нав|Новая группа|New group|گروه جدید
+Ном гузоред ва дӯстонро интихоб кунед|Дайте название и выберите друзей|Name it and pick friends|نام بگذارید و دوستان را انتخاب کنید
+Гурӯҳ|Группа|Group|گروه
+Номи гурӯҳ|Название группы|Group name|نام گروه
+Сохтан|Создать|Create|ساختن
+Ном нависед ва ақаллан як нафарро интихоб кунед.|Введите название и выберите хотя бы одного.|Enter a name and pick at least one person.|نام بنویسید و دست‌کم یک نفر را انتخاب کنید.
+Бозгашт|Назад|Back|بازگشت
+Паём нависед…|Напишите сообщение…|Type a message…|پیام بنویسید…
+Расм|Фото|Photo|عکس
+Фиристодан ё сабти овоз|Отправить или записать голос|Send or record voice|ارسال یا ضبط صدا
+Илова кардани аъзо|Добавить участника|Add member|افزودن عضو
+Барои илова кардан пахш кунед|Нажмите, чтобы добавить|Tap to add|برای افزودن بزنید
+Ҳама аллакай дар гурӯҳанд.|Все уже в группе.|Everyone is already in the group.|همه در گروه هستند.
+Аъзоёни гурӯҳ|Участники группы|Group members|اعضای گروه
+Созанда|Создатель|Owner|سازنده
+Аъзо|Участник|Member|عضو
+Баромадан аз гурӯҳ|Выйти из группы|Leave group|ترک گروه
+Паёмҳои гурӯҳро дигар намебинед|Вы больше не увидите сообщения группы|You will no longer see group messages|دیگر پیام‌های گروه را نمی‌بینید
+Ин паём барои ҳама нест шавад?|Удалить это сообщение для всех?|Delete this message for everyone?|این پیام برای همه حذف شود؟
+Ин паём барои ҳарду тараф нест шавад?|Удалить это сообщение у обоих?|Delete this message for both sides?|این پیام برای هر دو حذف شود؟
+Паём нест нашуд.|Сообщение не удалено.|Message was not deleted.|پیام حذف نشد.
+Профил, расм ва огоҳинома|Профиль, фото и уведомления|Profile, photo and notifications|نمایه، عکس و اعلان‌ها
+Баромадан|Выйти|Log out|خروج
+Аз ҳисоб берун шудан|Выйти из аккаунта|Sign out of your account|خروج از حساب
+Аз Tajgram мебароед?|Выйти из Tajgram?|Log out of Tajgram?|از Tajgram خارج می‌شوید؟
+Корбар ёфт нашуд.|Пользователь не найден.|No users found.|کاربری پیدا نشد.
+Чатро оғоз кунед|Начните чат|Start a chat|گفتگو را شروع کنید
+Занги овозӣ|Аудиозвонок|Voice call|تماس صوتی
+Видеозанг|Видеозвонок|Video call|تماس تصویری
+📞 Занги овозӣ|📞 Аудиозвонок|📞 Voice call|📞 تماس صوتی
+📹 Видеозанг|📹 Видеозвонок|📹 Video call|📹 تماس تصویری
+📷 Расм|📷 Фото|📷 Photo|📷 عکس
+🎤 Паёми овозӣ|🎤 Голосовое сообщение|🎤 Voice message|🎤 پیام صوتی
+Меню|Меню|Menu|منو
+🚫 Блок кардан|🚫 Заблокировать|🚫 Block|🚫 مسدود کردن
+Шумо ин корбарро блок кардед.|Вы заблокировали этого пользователя.|You blocked this user.|این کاربر را مسدود کرده‌اید.
+Ба ин корбар паём ва занг фиристода намешавад.|Этому пользователю нельзя писать и звонить.|You can't message or call this user.|امکان پیام و تماس با این کاربر نیست.
+Аз блок баровардан|Разблокировать|Unblock|رفع مسدودی
+менависад…|печатает…|typing…|در حال نوشتن…
+онлайн|в сети|online|آنلاین
+Расм фиристода мешавад…|Фото отправляется…|Sending photo…|در حال ارسال عکس…
+расм коркард нашуд|не удалось обработать фото|could not process the photo|پردازش عکس ناموفق بود
+ин формати расм кушода намешавад|этот формат фото не открывается|this photo format can't be opened|این قالب عکس باز نمی‌شود
+Ба микрофон иҷозат диҳед.|Разрешите доступ к микрофону.|Allow microphone access.|دسترسی به میکروفون را اجازه دهید.
+Паёми овозӣ фиристода мешавад…|Голосовое отправляется…|Sending voice message…|در حال ارسال پیام صوتی…
+Тугмаро пахш карда нигоҳ доред.|Нажмите и удерживайте кнопку.|Press and hold the button.|دکمه را نگه دارید.
+Сабт… ангуштро бардоред, то равад. Ба чап кашед, то бекор шавад.|Запись… отпустите, чтобы отправить. Свайп влево — отмена.|Recording… release to send. Slide left to cancel.|ضبط… برای ارسال رها کنید. برای لغو به راست بکشید.
+Профил|Профиль|Profile|نمایه
+Расм интихоб кунед|Выбрать фото|Choose photo|انتخاب عکس
+Номи шумо|Ваше имя|Your name|نام شما
+🔔 Огоҳинома фаъол аст|🔔 Уведомления включены|🔔 Notifications are on|🔔 اعلان‌ها فعال است
+🔔 Фаъол кардани огоҳинома|🔔 Включить уведомления|🔔 Turn on notifications|🔔 فعال‌سازی اعلان‌ها
+Ин браузер огоҳиномаро дастгирӣ намекунад.|Браузер не поддерживает уведомления.|This browser doesn't support notifications.|مرورگر از اعلان پشتیبانی نمی‌کند.
+Иҷозат дода нашуд. Онро дар танзимоти телефон фаъол кунед.|Нет разрешения. Включите в настройках телефона.|Permission denied. Enable it in phone settings.|اجازه داده نشد. در تنظیمات گوشی فعال کنید.
+Захира мешавад…|Сохраняется…|Saving…|در حال ذخیره…
+Захира мешавад…|Сохраняется…|Saving…|در حال ذخیره…
+Қатъ кардан|Отменить|Hang up|قطع تماس
+Гардонидан|Камера|Flip|چرخاندن
+Видео хомӯш|Выкл. видео|Video off|قطع تصویر
+Видео фаъол|Вкл. видео|Video on|وصل تصویر
+Овоз хомӯш|Выкл. микрофон|Mute|قطع صدا
+Овоз фаъол|Вкл. микрофон|Unmute|وصل صدا
+Наушник|Наушник|Audio|هدفون
+Қатъ|Сброс|End|قطع
+Наушник (Bluetooth)|Наушник (Bluetooth)|Bluetooth headset|هدفون بلوتوث
+Наушники симдор|Проводные наушники|Wired headphones|هدفون سیمی
+Телефон (ба гӯш)|Телефон (у уха)|Phone earpiece|گوشی
+Баландгӯяк|Динамик|Speaker|بلندگو
+Танҳо як дастгоҳи садо ёфт шуд.|Найдено только одно аудиоустройство.|Only one audio device found.|فقط یک دستگاه صدا پیدا شد.
+Занг меравад… Дӯст фаъол аст|Вызов… Друг в сети|Calling… Friend is online|در حال تماس… دوست آنلاین است
+Занг меравад… Дӯст ҳоло фаъол нест|Вызов… Друг не в сети|Calling… Friend is offline|در حال تماس… دوست آنلاین نیست
+Ҷавоб нашуд.|Нет ответа.|No answer.|پاسخی نبود.
+Видеозанги воридшаванда…|Входящий видеозвонок…|Incoming video call…|تماس تصویری ورودی…
+Занги воридшаванда…|Входящий звонок…|Incoming call…|تماس ورودی…
+Қабул|Принять|Accept|پاسخ
+Рад|Отклонить|Decline|رد
+Пайваст мешавад…|Соединение…|Connecting…|در حال اتصال…
+Гуфтугӯ идома дорад|Идёт разговор|Call in progress|گفتگو برقرار است
+Занг пайваст нашуд.|Не удалось соединить.|Call could not connect.|تماس وصل نشد.
+Занг анҷом ёфт.|Звонок завершён.|Call ended.|تماس پایان یافت.
+Забон|Язык|Language|زبان
+Хато: |Ошибка: |Error: |خطا: 
+Паём нарафт: |Не отправлено: |Message not sent: |پیام ارسال نشد: 
+Паём нест нашуд: |Не удалено: |Not deleted: |حذف نشد: 
+Расм нарафт: |Фото не отправлено: |Photo not sent: |عکس ارسال نشد: 
+Овоз нарафт: |Голосовое не отправлено: |Voice not sent: |صدا ارسال نشد: 
+Захира нашуд: |Не сохранено: |Not saved: |ذخیره نشد: 
+Блок нашуд: |Не заблокировано: |Block failed: |مسدود نشد: 
+Огоҳинома сабт нашуд: |Уведомления не подключены: |Notifications not set up: |اعلان ثبت نشد: 
+Паём рафт, вале огоҳинома нарафт: |Отправлено, но без уведомления: |Sent, but no notification: |ارسال شد، ولی اعلان نرفت: 
+Занг нашуд: |Звонок не удался: |Call failed: |تماس ناموفق: 
+Камера иваз нашуд: |Камера не переключилась: |Camera not switched: |دوربین عوض نشد: 
+Садо иваз нашуд: |Звук не переключился: |Audio not switched: |صدا عوض نشد: 
+Шумо: |Вы: |You: |شما: 
+↗ Баромад · |↗ Исходящий · |↗ Outgoing · |↗ خروجی · 
+↙ Даромад · |↙ Входящий · |↙ Incoming · |↙ ورودی · `;
+const COL=['ru','en','fa'].indexOf(LANG)+1,MAP=new Map(),PRE=[];
+if(COL)DICT.split('\n').forEach(l=>{const p=l.split('|');if(p[0].endsWith(' '))PRE.push([p[0],p[COL]]);else MAP.set(p[0],p[COL])});
+function tr(s){const k=s.trim();if(MAP.has(k))return s.replace(k,MAP.get(k));
+for(const [a,b] of PRE){const i=s.indexOf(a);if(i===0||i===3)return s.slice(0,i)+b+tr(s.slice(i+a.length))}
+let m;if(m=s.match(/^(.*) \(шумо\)$/))return m[1]+[' (вы)',' (you)',' (شما)'][COL-1];
+if(m=s.match(/^(.*)-ро блок мекунед\?$/))return ['Заблокировать ','Block ','مسدود کردن '][COL-1]+m[1]+'?';
+if(m=s.match(/^Аз гурӯҳи «(.*)» мебароед\?$/))return ['Выйти из группы','Leave the group','ترک گروه'][COL-1]+' «'+m[1]+'»?';
+return s}
+if(COL){document.documentElement.lang=LANG;if(LANG==='fa')document.documentElement.dir='rtl';
+const one=n=>{const e=n.nodeType===3?n.parentElement:n;if(!e||/^(SCRIPT|STYLE)$/.test(e.tagName))return;
+if(n.nodeType===3){if(e.closest('.m')&&!/^(📞|📹|📷|🎤)/.test(n.data))return;const v=tr(n.data);if(v!==n.data)n.data=v}
+else for(const a of ['placeholder','aria-label']){const o=n.getAttribute(a);if(o&&MAP.has(o))n.setAttribute(a,MAP.get(o))}};
+const walk=n=>{one(n);n.childNodes.forEach(walk)};
+new MutationObserver(l=>l.forEach(x=>x.type==='characterData'?one(x.target):x.addedNodes.forEach(walk))).observe(document.body,{childList:true,subtree:true,characterData:true});walk(document.body);
+const ask=window.confirm.bind(window);window.confirm=t=>ask(tr(t))}
 const A=document.getElementById('app'),$=s=>A.querySelector(s);
 if(!window.supabase){A.textContent='Интернетро санҷед ва саҳифаро аз нав кушоед.';throw 0}
 const hashAtStart=location.hash;
@@ -40,7 +180,7 @@ const db=supabase.createClient('https://gxyiiahthhsxjdtpueid.supabase.co','sb_pu
 let me=null,peer=null,users=[];
 const say=t=>{const e=$('#err');if(e)e.textContent=t};
 function auth(){me=peer=null;A.innerHTML=`<form class="auth"><img src="icon-192.png" alt=""><h2>Tajgram</h2><input id="e" type="email" placeholder="Email" required><input id="p" type="password" placeholder="Парол (камаш 6 аломат)" minlength="6" required><button>Даромадан</button><button type="button" class="alt" id="up">Сабти ном</button><button type="button" class="alt" id="fp">Паролро фаромӯш кардам</button><p class="muted" id="err"></p></form>`;
-$('#fp').onclick=forgot;
+$('#fp').onclick=forgot;const mb=document.createElement('button'),lg=document.createElement('div');mb.type='button';mb.id='lm';mb.textContent='⋮';mb.setAttribute('aria-label','Забон');lg.id='langs';lg.hidden=true;const head=document.createElement('button'),sub=document.createElement('div');head.type='button';head.textContent='🌐 Забон';sub.hidden=true;head.onclick=()=>sub.hidden=!sub.hidden;LANGS.forEach(([c,n])=>{const b=document.createElement('button');b.type='button';b.textContent=(c===LANG?'✓ ':'')+n;b.onclick=()=>setLang(c);sub.append(b)});lg.append(head,sub);mb.onclick=()=>{lg.hidden=!lg.hidden;sub.hidden=true};$('form').append(mb,lg);
 const go=async isNew=>{if(!$('form').reportValidity())return;say('Интизор шавед…');const c={email:$('#e').value.trim(),password:$('#p').value};
 const {data,error}=isNew?await db.auth.signUp({...c,options:{emailRedirectTo:'https://muflihun3031.github.io/tajgram/'}}):await db.auth.signInWithPassword(c);
 if(error)return say('Хато: '+error.message);if(!data.session)return say('Email-и худро тасдиқ кунед.');start(data.session.user.id)};
@@ -77,7 +217,7 @@ data.forEach(u=>{const l=document.createElement('label'),c=document.createElemen
 f.onsubmit=async e=>{e.preventDefault();const n=f.querySelector('#gn').value.trim(),members=[...f.querySelectorAll('input:checked')].map(c=>c.value);if(!n||!members.length)return say('Ном нависед ва ақаллан як нафарро интихоб кунед.');
 const r=await db.rpc('create_group',{n,members});if(r.error)return say('Хато: '+r.error.message);groupChat({id:r.data,name:n})}}
 async function groupChat(g){peer=null;gid=g.id;A.innerHTML='<header class="chat-bar"><button id="back" aria-label="Бозгашт">‹</button><b></b></header><div id="log"></div><p class="muted" id="err"></p><form class="send"><input id="t" placeholder="Паём нависед…" maxlength="2000" autocomplete="off"><input id="file" type="file" accept="image/*" hidden><button type="button" id="att" aria-label="Расм">📎</button><button type="button" id="mic" aria-label="Фиристодан ё сабти овоз"></button></form>';
-$('header b').textContent=g.name;$('header b').before(dot(g.name[0].toUpperCase()));$('#back').onclick=()=>{stopRec(false);holding=false;groups()};composer({id:g.id,group:true});const h=$('header');const mm=document.createElement('button');mm.textContent='👥';mm.setAttribute('aria-label','Аъзоёни гурӯҳ');mm.style.marginLeft='auto';mm.onclick=()=>{stopRec(false);holding=false;members(g)};h.append(mm);db.from('groups').select('owner').eq('id',g.id).single().then(({data})=>{if(data?.owner!==me.id||!h.isConnected)return;const b=document.createElement('button');b.textContent='+';b.setAttribute('aria-label','Илова кардани аъзо');b.onclick=()=>{stopRec(false);addMember(g)};h.append(b)});
+$('header b').textContent=g.name;$('header b').before(dot(g.name[0].toUpperCase()));$('#back').onclick=()=>{stopRec(false);holding=false;groups()};composer({id:g.id,group:true});const h=$('header');const mm=document.createElement('button');mm.textContent='👥';mm.setAttribute('aria-label','Аъзоёни гурӯҳ');mm.style.marginInlineStart='auto';mm.onclick=()=>{stopRec(false);holding=false;members(g)};h.append(mm);db.from('groups').select('owner').eq('id',g.id).single().then(({data})=>{if(data?.owner!==me.id||!h.isConnected)return;const b=document.createElement('button');b.textContent='+';b.setAttribute('aria-label','Илова кардани аъзо');b.onclick=()=>{stopRec(false);addMember(g)};h.append(b)});
 $('form').onsubmit=async e=>{e.preventDefault();const i=$('#t'),body=i.value.trim();if(!body)return;i.value='';icon();const {data,error}=await db.from('group_messages').insert({group_id:g.id,body}).select('id').single();if(error){i.value=body;icon();return say('Паём нарафт: '+error.message)}say('');push(data.id,true);groupLoad()};groupLoad()}
 async function addMember(g){gid=null;const L=page('Илова кардани аъзо','Гурӯҳҳо');L.append(row(dot('‹'),'Бозгашт',g.name,()=>groupChat(g)));
 const m=await db.from('group_members').select('user_id').eq('group_id',g.id);const p=await db.from('profiles').select().order('username').limit(100);if(!L.isConnected)return;if(m.error||p.error)return say('Хато: '+(m.error||p.error).message);
@@ -106,7 +246,8 @@ const {data,error}=await db.from('group_messages').delete().eq('id',m.id).select
 if(error||!data.length)return say('Паём нест нашуд'+(error?': '+error.message:'.'));
 const file=m.image||m.audio;if(file)await db.storage.from('gchat').remove([file]);say('');groupLoad()}
 function groupListen(){db.channel('groups').on('postgres_changes',{event:'*',schema:'public',table:'group_messages'},groupLoad).subscribe(s=>{if(s==='SUBSCRIBED')groupLoad()})}
-function settings(){const L=page('Танзимот','Танзимот');L.append(row(ava(me),me.name||'@'+me.username,'Профил, расм ва огоҳинома',profile),
+function language(){const L=page('Забон','Танзимот');LANGS.forEach(([c,n])=>L.append(row(dot(c.toUpperCase()),n,c===LANG?'✓':'',()=>setLang(c))))}
+function settings(){const L=page('Танзимот','Танзимот');L.append(row(dot('🌐'),'Забон',LANGS.find(x=>x[0]===LANG)?.[1]||'',language));L.append(row(ava(me),me.name||'@'+me.username,'Профил, расм ва огоҳинома',profile),
 row(dot('⎋'),'Баромадан','Аз ҳисоб берун шудан',async()=>{if(!confirm('Аз Tajgram мебароед?'))return;hangup(true);await unsubscribe();await db.removeAllChannels();await db.auth.signOut();auth()}))}
 let seq=0;
 const when=s=>{const d=new Date(s);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru',{day:'2-digit',month:'2-digit'})};
@@ -143,7 +284,7 @@ async function unblock(u){const {error}=await db.from('blocks').delete().eq('blo
 function composer(u){$('#att').onclick=()=>rec?stopRec(false):$('#file').click();const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
 mb.onclick=()=>{if(!rec&&typed())$('form').requestSubmit()};
 mb.onpointerdown=e=>{e.preventDefault();if(typed()||rec||e.button)return;mb.setPointerCapture(e.pointerId);x0=e.clientX;holding=true;startRec(u)};
-mb.onpointerup=e=>{if(!holding)return;holding=false;if(!rec)return;const short=Date.now()-rec.start<700,away=x0-e.clientX>80;
+mb.onpointerup=e=>{if(!holding)return;holding=false;if(!rec)return;const short=Date.now()-rec.start<700,away=(LANG==='fa'?e.clientX-x0:x0-e.clientX)>80;
 if(short)rec.note='Тугмаро пахш карда нигоҳ доред.';stopRec(!short&&!away)};
 mb.onpointercancel=()=>{holding=false;stopRec(false)};mb.oncontextmenu=e=>e.preventDefault();icon();
 $('#t').oninput=()=>{icon();if(!u.group)typing()};
