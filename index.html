@@ -73,6 +73,14 @@ html.dark .who,html.dark .q b,html.dark header.chat-bar small{color:#7fb0ff}
 html.wp.wp #log{background:var(--wp) center/cover}
 #pin{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid #8883}#pin span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;cursor:pointer}#pin button{background:none;color:#71809d;padding:4px 8px}
 .m .stk{font-size:72px;line-height:1.2;display:block}.stks{display:grid;grid-template-columns:repeat(4,1fr)}.pop .stks button{width:auto;padding:8px;font-size:38px}
+.full,.lock{position:fixed;inset:0;z-index:60;background:#000;color:#fff;overflow:auto;display:flex;flex-direction:column}
+.full>img{width:100%;margin:auto}.full>img.zoom{width:250%;max-width:none;margin:0}.fbar{display:flex;justify-content:space-between;position:sticky;top:0;left:0;padding:8px;z-index:1}.fbar button,.fbar a{background:#0008;color:#fff;font-size:22px;padding:6px 14px;border-radius:20px;text-decoration:none}
+.media .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}.media .grid img,.media .grid video{width:100%;aspect-ratio:1;object-fit:cover}.media .grid a{color:#9cf;padding:8px;overflow-wrap:anywhere;font-size:14px}
+.lock{z-index:100;align-items:center;justify-content:center;gap:16px}.lock input{width:140px;text-align:center;font-size:28px;letter-spacing:10px}.lock button{background:none;color:#9cf}
+.spd{padding:2px 10px;border-radius:12px;font-size:13px;background:#8882;color:inherit}
+html.fs-s .m,html.fs-s #t{font-size:14px}html.fs-l .m,html.fs-l #t{font-size:20px}
+.m .opt{display:block;width:100%;min-width:200px;margin-top:6px;padding:8px 10px;text-align:left;border-radius:8px;background:#8882;color:inherit}.m .opt.my{outline:2px solid #0757ee}
+.pop.poll{display:flex;flex-direction:column;gap:6px;padding:12px;width:min(320px,90vw)}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
@@ -276,6 +284,29 @@ Email-и худро тасдиқ кунед.|Подтвердите свой ema
 Сабз|Зелёный|Green|سبز
 Гулобӣ|Розовый|Pink|صورتی
 Шаб|Ночь|Night|شب
+Медиаи чат|Медиа чата|Chat media|رسانه گفتگو
+Ҳоло медиа нест.|Пока нет медиа.|No media yet.|هنوز رسانه‌ای نیست.
+Андозаи ҳарфҳо|Размер шрифта|Font size|اندازه قلم
+Хурд|Мелкий|Small|کوچک
+Миёна|Средний|Medium|متوسط
+Калон|Крупный|Large|بزرگ
+Қулфи барнома|Блокировка приложения|App lock|قفل برنامه
+Хомӯш кардани қулф|Отключить блокировку|Turn off lock|خاموش کردن قفل
+Қулф хомӯш шуд.|Блокировка отключена.|Lock is off.|قفل خاموش شد.
+Қулф фаъол шуд.|Блокировка включена.|Lock is on.|قفل فعال شد.
+Рамзи 4-рақама|4-значный код|4-digit code|رمز ۴ رقمی
+Рамз нодуруст аст.|Неверный код.|Wrong code.|رمز نادرست است.
+Рамзро фаромӯш кардам|Забыл код|Forgot the code|رمز را فراموش کردم
+Аз ҳисоб мебароед ва бо парол аз нав медароед?|Выйти и войти заново с паролем?|Sign out and log in again with your password?|خارج شوید و دوباره با گذرواژه وارد شوید؟
+Маҳз 4 рақам нависед.|Введите ровно 4 цифры.|Enter exactly 4 digits.|دقیقاً ۴ رقم وارد کنید.
+Рамзро такрор кунед|Повторите код|Repeat the code|رمز را تکرار کنید
+Рамзҳо мувофиқ нестанд.|Коды не совпадают.|The codes do not match.|رمزها یکی نیستند.
+Пурсиш|Опрос|Poll|نظرسنجی
+Савол|Вопрос|Question|پرسش
+Ҷавоби 1|Вариант 1|Option 1|گزینه ۱
+Ҷавоби 2|Вариант 2|Option 2|گزینه ۲
+Ҷавоби 3|Вариант 3|Option 3|گزینه ۳
+Ҷавоби 4|Вариант 4|Option 4|گزینه ۴
 Нест кардани ҳисоб|Удалить аккаунт|Delete account|حذف حساب
 Ҳисоб ва паёмҳои шумо барои ҳамеша нест мешаванд. Барои тасдиқ номи корбари худро нависед:|Аккаунт и сообщения будут удалены навсегда. Для подтверждения напишите свой username:|Your account and messages will be deleted forever. Type your username to confirm:|حساب و پیام‌های شما برای همیشه حذف می‌شود. برای تأیید نام کاربری خود را بنویسید:
 Номи корбар мувофиқ нест.|Имя пользователя не совпадает.|The username does not match.|نام کاربری مطابقت ندارد.
@@ -360,7 +391,7 @@ data.forEach(u=>{const l=document.createElement('label'),c=document.createElemen
 f.onsubmit=async e=>{e.preventDefault();const n=f.querySelector('#gn').value.trim(),members=[...f.querySelectorAll('input:checked')].map(c=>c.value);if(!n||!members.length)return say('Ном нависед ва ақаллан як нафарро интихоб кунед.');
 const r=await db.rpc('create_group',{n,members});if(r.error)return say('Хато: '+r.error.message);groupChat({id:r.data,name:n})}}
 async function groupChat(g){peer=null;gid=g.id;A.innerHTML='<header class="chat-bar"><button id="back" aria-label="Бозгашт">‹</button><b></b></header><div id="log"></div><p class="muted" id="err"></p><form class="send"><input id="t" placeholder="Паём нависед…" maxlength="2000" autocomplete="off"><input id="file" type="file" accept="image/*,video/*" multiple hidden><button type="button" id="att" aria-label="Расм">📎</button><button type="button" id="mic" aria-label="Фиристодан ё сабти овоз"></button></form>';
-$('header b').textContent=g.name;$('header b').before(gAva(g));$('#back').onclick=()=>{stopRec(false);holding=false;groups()};composer({id:g.id,group:true});const h=$('header');const mm=document.createElement('button');mm.textContent='👥';mm.setAttribute('aria-label','Аъзоёни гурӯҳ');mm.style.marginInlineStart='auto';mm.onclick=()=>{stopRec(false);holding=false;members(g)};h.append(mm);const gm=document.createElement('button');gm.id='more';gm.innerHTML='<svg viewBox="0 0 24 24" fill="#000" aria-hidden="true"><circle cx="12" cy="4" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="20" r="2.6"/></svg>';gm.setAttribute('aria-label','Меню');const box=document.createElement('div');box.id='menu';box.hidden=true;box.append(trash('Шикоят кардан',()=>{box.hidden=true;report('group:'+g.id)}),trash('Тоза кардани чат',()=>{box.hidden=true;clearHistory('g:'+g.id,'Паёмҳои ин чат тоза шаванд? Танҳо барои шумо.',groupLoad)}));h.after(box);box.prepend(trash('Ҷустуҷӯ дар чат',()=>{box.hidden=true;searchBar(g.id,true)}));box.append(muteBtn('g:'+g.id));gm.onclick=()=>box.hidden=!box.hidden;mm.innerHTML=svg('<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 15a7 7 0 0 1 4 6"/>');gm.style.order=1;h.append(gm);db.from('groups').select('owner').eq('id',g.id).single().then(({data})=>{if(data?.owner!==me.id||!h.isConnected)return;const b=document.createElement('button');b.textContent='+';b.setAttribute('aria-label','Илова кардани аъзо');b.onclick=()=>{stopRec(false);addMember(g)};h.append(b)});
+$('header b').textContent=g.name;$('header b').before(gAva(g));$('#back').onclick=()=>{stopRec(false);holding=false;groups()};composer({id:g.id,group:true});const h=$('header');const mm=document.createElement('button');mm.textContent='👥';mm.setAttribute('aria-label','Аъзоёни гурӯҳ');mm.style.marginInlineStart='auto';mm.onclick=()=>{stopRec(false);holding=false;members(g)};h.append(mm);const gm=document.createElement('button');gm.id='more';gm.innerHTML='<svg viewBox="0 0 24 24" fill="#000" aria-hidden="true"><circle cx="12" cy="4" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="20" r="2.6"/></svg>';gm.setAttribute('aria-label','Меню');const box=document.createElement('div');box.id='menu';box.hidden=true;box.append(trash('Шикоят кардан',()=>{box.hidden=true;report('group:'+g.id)}),trash('Тоза кардани чат',()=>{box.hidden=true;clearHistory('g:'+g.id,'Паёмҳои ин чат тоза шаванд? Танҳо барои шумо.',groupLoad)}));h.after(box);box.prepend(trash('Ҷустуҷӯ дар чат',()=>{box.hidden=true;searchBar(g.id,true)}));box.append(muteBtn('g:'+g.id),trash('Медиаи чат',()=>{box.hidden=true;mediaView()}));gm.onclick=()=>box.hidden=!box.hidden;mm.innerHTML=svg('<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 15a7 7 0 0 1 4 6"/>');gm.style.order=1;h.append(gm);db.from('groups').select('owner').eq('id',g.id).single().then(({data})=>{if(data?.owner!==me.id||!h.isConnected)return;const b=document.createElement('button');b.textContent='+';b.setAttribute('aria-label','Илова кардани аъзо');b.onclick=()=>{stopRec(false);addMember(g)};h.append(b)});
 $('form').onsubmit=async e=>{e.preventDefault();const i=$('#t'),body=i.value.trim();if(!body)return;if(editing)return saveEdit(body);const q=replyTo;i.value='';icon();const {data,error}=await db.from('group_messages').insert({group_id:g.id,body,...(q&&{reply:q})}).select('id').single();if(error){i.value=body;icon();return say('Паём нарафт: '+error.message)}if(replyTo===q)setReply(null);say('');push(data.id,true);groupLoad()};groupLoad()}
 async function addMember(g){gid=null;const L=page('Илова кардани аъзо','Гурӯҳҳо');L.append(row(dot('‹'),'Бозгашт',g.name,()=>groupChat(g)));
 const m=await db.from('group_members').select('user_id').eq('group_id',g.id);const p=await db.from('profiles').select().order('username').limit(100);if(!L.isConnected)return;if(m.error||p.error)return say('Хато: '+(m.error||p.error).message);
@@ -398,7 +429,7 @@ function setWp(v){try{localStorage.setItem('wp',v)}catch(x){return say('Захи
 function wallpaper(){const L=page('Акси замина','Танзимот');Object.entries(WP).forEach(([n,v])=>{const d=dot('');d.style.background=v||'#eef3fc';L.append(row(d,n,'',()=>setWp(v)))});
 L.append(row(dot('🖼'),'Аз галерея','',()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{if(!i.files[0])return;try{const b=await shrink(i.files[0]),r=new FileReader();r.onload=()=>setWp('url("'+r.result+'")');r.readAsDataURL(b)}catch(x){say('Захира нашуд: '+x.message)}};i.click()}))}
 applyWp();
-function settings(){const L=page('Танзимот','Танзимот');const night=document.documentElement.classList.contains('dark');L.append(row(dot('🌙'),'Ҳолати торик',night?'Фаъол':'Хомӯш',()=>{setDark(!night);settings()}));L.append(row(dot('🌐'),'Забон',LANGS.find(x=>x[0]===LANG)?.[1]||'',language));L.append(row(dot('🖼'),'Акси замина','',wallpaper),row(ava(me),me.name||'@'+me.username,'Профил, расм ва огоҳинома',profile),
+function settings(){const L=page('Танзимот','Танзимот');const night=document.documentElement.classList.contains('dark');L.append(row(dot('🌙'),'Ҳолати торик',night?'Фаъол':'Хомӯш',()=>{setDark(!night);settings()}));L.append(row(dot('🌐'),'Забон',LANGS.find(x=>x[0]===LANG)?.[1]||'',language));L.append(row(dot('🖼'),'Акси замина','',wallpaper),row(dot('🔠'),'Андозаи ҳарфҳо','',fontMenu),row(dot('🔒'),'Қулфи барнома','',lockMenu),row(ava(me),me.name||'@'+me.username,'Профил, расм ва огоҳинома',profile),
 row(dot('⎋'),'Баромадан','Аз ҳисоб берун шудан',async()=>{if(!confirm('Аз Tajgram мебароед?'))return;hangup(true);await unsubscribe();await db.removeAllChannels();await db.auth.signOut();auth()}))}
 let seq=0;
 const when=s=>{const d=new Date(s);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru',{day:'2-digit',month:'2-digit'})};
@@ -418,7 +449,7 @@ text.textContent=x?(x.sender===me.id?'Шумо: ':'')+(x.body.startsWith('📍 '
 else if(!q){if(arc)$('#list').prepend(row(dot('🗄'),'Бойгонӣ',String(arc),()=>{showArc=true;find()}));$('#list').prepend(row(dot('⭐'),'Паёмҳои захирашуда','Матн, расм ва документ барои худам',()=>chat(savedPeer())))}status()}
 function chat(u){peer=u;A.innerHTML=`<header><button id="back" aria-label="Бозгашт">‹</button><b></b></header><div id="log"></div><p class="muted" id="err"></p><form class="send"><input id="file" type="file" accept="image/*,video/*" multiple hidden><input id="t" placeholder="Паём нависед…" maxlength="2000" autocomplete="off"><button type="button" id="att" aria-label="Расм">📎</button><button type="button" id="mic" aria-label="Фиристодан ё сабти овоз"></button></form>`;
 $('header b').textContent=u.name||'@'+u.username;$('header b').before(ava(u));$('header').className='chat-bar';if(u.id!==me.id)$('header .ava').onclick=$('header b').onclick=()=>{stopRec(false);holding=false;userPage(u)};const cb=document.createElement('button');cb.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.25.2 2.450.57 3.600a1 1 0 0 1-.25 1z"/></svg>';cb.style.color='#0757ee';cb.setAttribute('aria-label','Занги овозӣ');cb.onclick=()=>startCall(u);const vb=document.createElement('button');vb.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16.5 10.500 22 7v10l-5.500-3.500z"/></svg>';vb.style.color='#0757ee';vb.setAttribute('aria-label','Видеозанг');vb.onclick=()=>startCall(u,true);const more=document.createElement('button');more.id='more';more.innerHTML='<svg viewBox="0 0 24 24" fill="#000" aria-hidden="true"><circle cx="12" cy="4" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="20" r="2.6"/></svg>';more.setAttribute('aria-label','Меню');vb.innerHTML=svg('<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/>');cb.innerHTML=svg('<path d="M5 3h4l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>');$('header').append(vb,cb,more);
-const menu=document.createElement('div');menu.id='menu';menu.hidden=true;const bb=document.createElement('button');bb.textContent='Блок кардан';bb.id='bk';bb.onclick=()=>block(u);menu.append(trash('Шикоят кардан',()=>{menu.hidden=true;report('user:'+u.id)}),bb,trash('Тоза кардани чат',()=>{menu.hidden=true;clearHistory('c:'+u.id,'Паёмҳои ин чат тоза шаванд? Танҳо барои шумо.',load)}));$('header').after(menu);menu.prepend(trash('Ҷустуҷӯ дар чат',()=>{menu.hidden=true;searchBar(u.id,false)}));more.onclick=()=>menu.hidden=!menu.hidden;noLink=false;const st=document.createElement('small');st.id='st';$('header b').append(st);typingUntil=0;status();$('#back').onclick=()=>{stopRec(false);list()};composer(u);if(u.id===me.id){vb.remove();cb.remove();bb.remove();menu.children[1].remove()}else{seen(u);menu.append(muteBtn('c:'+u.id))}
+const menu=document.createElement('div');menu.id='menu';menu.hidden=true;const bb=document.createElement('button');bb.textContent='Блок кардан';bb.id='bk';bb.onclick=()=>block(u);menu.append(trash('Шикоят кардан',()=>{menu.hidden=true;report('user:'+u.id)}),bb,trash('Тоза кардани чат',()=>{menu.hidden=true;clearHistory('c:'+u.id,'Паёмҳои ин чат тоза шаванд? Танҳо барои шумо.',load)}));$('header').after(menu);menu.prepend(trash('Ҷустуҷӯ дар чат',()=>{menu.hidden=true;searchBar(u.id,false)}));more.onclick=()=>menu.hidden=!menu.hidden;noLink=false;const st=document.createElement('small');st.id='st';$('header b').append(st);typingUntil=0;status();$('#back').onclick=()=>{stopRec(false);list()};composer(u);if(u.id===me.id){vb.remove();cb.remove();bb.remove();menu.children[1].remove()}else{seen(u);menu.append(muteBtn('c:'+u.id))}menu.append(trash('Медиаи чат',()=>{menu.hidden=true;mediaView()}));
 $('form').onsubmit=async e=>{e.preventDefault();const i=$('#t'),body=i.value.trim();if(!body)return;if(editing)return saveEdit(body);const q=replyTo;i.value='';icon();
 const {data,error}=await db.from('messages').insert({receiver:u.id,body,...(q&&{reply:q})}).select('id').single();if(error){i.value=body;icon();blockCheck();return say('Паём нарафт: '+error.message)}if(replyTo===q)setReply(null);say('');if(u.id!==me.id)push(data.id);load()};load();blockCheck()}
 const urls=new Map();
@@ -463,7 +494,7 @@ const STK=['😀','😂','😍','🥰','😎','😭','😡','🤔','👍','👏'
 function stickers(u){const box=popup([]),g=document.createElement('div');g.className='stks';STK.forEach(e=>g.append(trash(e,()=>{box.parentNode.remove();sendText(u,e)})));box.prepend(g)}
 function attachMenu(u){const old=$('#sheet');if(old)return old.remove();const box=document.createElement('div');box.id='sheet';
 const pick=(accept,capture,fn)=>{const i=document.createElement('input');i.type='file';if(accept)i.accept=accept;if(capture)i.capture=capture;else i.multiple=true;i.onchange=async()=>{for(const f of [...i.files].slice(0,10))await fn(f)};i.click()};
-[[['#f59e0b','<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>'],'Стикер',()=>stickers(u)],[['#7b5cf0','<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>'],'Галерея',()=>$('#file').click()],[['#e8467c','<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'],'Камера',()=>pick('image/*','environment',async f=>{say('Расм фиристода мешавад…');try{await sendFile(u,await shrink(f),'jpg','image/jpeg','image','📷 Расм')}catch(x){say('Расм нарафт: '+x.message)}})],
+[...(u.group?[[['#16a34a','<path d="M5 20V10M12 20V4M19 20v-7"/>'],'Пурсиш',()=>pollForm(u)]]:[]),[['#f59e0b','<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>'],'Стикер',()=>stickers(u)],[['#7b5cf0','<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>'],'Галерея',()=>$('#file').click()],[['#e8467c','<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'],'Камера',()=>pick('image/*','environment',async f=>{say('Расм фиристода мешавад…');try{await sendFile(u,await shrink(f),'jpg','image/jpeg','image','📷 Расм')}catch(x){say('Расм нарафт: '+x.message)}})],
 [['#16a34a','<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'],'Геопозиция',()=>{say('Ҷойгиршавӣ муайян мешавад…');navigator.geolocation.getCurrentPosition(g=>sendText(u,`📍 ${g.coords.latitude.toFixed(6)},${g.coords.longitude.toFixed(6)}`),()=>say('Ба ҷойгиршавӣ иҷозат диҳед.'),{enableHighAccuracy:true,timeout:15000})}],
 [['#f08a1d','<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'],'Контакт',()=>contact(u)],
 [['#0757ee','<path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 13h7M9 17h7"/>'],'Документ',()=>pick('',null,async f=>{if(f.size>10485760)return say('Файл аз 10 МБ калон аст.');say('Файл фиристода мешавад…');try{const ext=(f.name.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8)||'bin';await sendFile(u,f,ext,f.type||'application/octet-stream','file','📄 '+f.name.slice(0,200))}catch(x){say('Файл нарафт: '+x.message)}})]
@@ -526,7 +557,7 @@ x.onclick=end;go.onclick=()=>{const list=picked().map(d=>d.msg);if(!list.length)
 setReply(null);$('#sheet')?.remove();const f=$('form.send');f.classList.add('gone');f.before(bar);toggle(L.querySelector(`[data-id="${id}"],[data-g="${id}"]`))}
 function menuFor(m,who,remove){if($('#selbar'))return;const text=(m.body.startsWith('📍 ')?'📍 Геопозиция':callInfo(m)?callInfo(m).title:m.body).replace(/\n/g,' ').slice(0,100);
 const items=[];if(!noLink||m.group_id)items.push(['Ҷавоб додан',()=>setReply(who+'\n'+text)]);if(m.sender===me.id&&(!noLink||m.group_id)&&!m.image&&!m.audio&&!m.file&&!callInfo(m)&&!/^(📍|👤)/.test(m.body))items.push(['Таҳрир кардан',()=>setEdit(m)]);if(!callInfo(m))items.push(['Фиристодан ба чати дигар',()=>forwardTo([m])],['Интихоб кардан',()=>selectMode(m.id)]);if(!callInfo(m)&&(!noLink||m.group_id))items.push(['Маҳкам кардани паём',()=>pinMsg(m)]);if(m.group_id&&m.sender===me.id)items.push(['Кӣ хонд',()=>whoRead(m)]);if(remove)items.push(['Нест кардан',()=>remove(m)]);const box=popup(items);
-if(!callInfo(m)&&(!noLink||m.group_id)){const r=document.createElement('div');r.className='rx';r.dir='ltr';['❤️','👍','😂','😮','😢','🙏'].forEach(e=>r.append(trash(e,()=>{box.parentNode.remove();react(m,e)})));box.prepend(r)}}
+if(!isPoll(m)&&!callInfo(m)&&(!noLink||m.group_id)){const r=document.createElement('div');r.className='rx';r.dir='ltr';['❤️','👍','😂','😮','😢','🙏'].forEach(e=>r.append(trash(e,()=>{box.parentNode.remove();react(m,e)})));box.prepend(r)}}
 async function react(m,e){const kind=m.group_id?'g':'m',msg=String(m.id),mine={kind,msg,user_id:me.id};
 const old=await db.from('reactions').select('emoji').match(mine).maybeSingle();if(old.error)return say('Хато: '+old.error.message);
 if(old.data){const d=await db.from('reactions').delete().match(mine);if(d.error)return say('Хато: '+d.error.message)}
@@ -535,7 +566,7 @@ let rxRun=0;
 async function paintReacts(){const L=$('#log');if(!L||!me)return;const run=++rxRun,nodes=[...L.querySelectorAll('.m')].filter(d=>d.msg);if(!nodes.length)return;
 const r=await db.from('reactions').select().eq('kind',nodes[0].msg.group_id?'g':'m').in('msg',nodes.map(d=>String(d.msg.id)));if(r.error||run!==rxRun||!L.isConnected)return;
 const end=L.scrollHeight-L.scrollTop-L.clientHeight<40;
-nodes.forEach(d=>{const list=r.data.filter(x=>x.msg===String(d.msg.id)),sum=new Map();list.forEach(x=>sum.set(x.emoji,(sum.get(x.emoji)||0)+1));d.querySelector('.rc')?.remove();if(!sum.size)return;
+nodes.forEach(d=>{const list=r.data.filter(x=>x.msg===String(d.msg.id)),sum=new Map();list.forEach(x=>sum.set(x.emoji,(sum.get(x.emoji)||0)+1));d.querySelector('.rc')?.remove();if(isPoll(d.msg))return paintPoll(d,list);if(!sum.size)return;
 const row=document.createElement('div');row.className='rc';sum.forEach((n,e)=>{const b=trash(e+(n>1?' '+n:''),()=>react(d.msg,e));if(list.some(x=>x.emoji===e&&x.user_id===me.id))b.className='my';row.append(b)});d.insertBefore(row,d.lastChild)});
 if(end)L.scrollTop=L.scrollHeight}
 const chatKey=()=>peer?[me.id,peer.id].sort().join(':'):'g:'+gid;
@@ -559,6 +590,7 @@ function muteBtn(chat){let on=false;const off='Хомӯш кардани ого�
 const set=v=>{on=v;b.textContent=v?'Фаъол кардани огоҳинома':off};db.from('mutes').select('chat').eq('chat',chat).then(r=>set(!!r.data?.length));return b}
 function reactListen(){db.channel('rx').on('postgres_changes',{event:'*',schema:'public',table:'reactions'},paintReacts).subscribe()}
 function fill(el,m){const ci=!m.group_id&&callInfo(m);if(ci){const t=document.createElement('b'),n=document.createElement('span');t.textContent=ci.title;if(ci.missed)t.style.color='#d92d20';n.textContent=ci.state;n.style.display='block';el.append(t,n);return}
+if(isPoll(m))return pollCard(el,m);
 if(!m.file&&STK.includes(m.body)){const k=document.createElement('span');k.className='stk';k.textContent=m.body;el.append(k);return}
 const doc=m.file&&urls.get(m.file),loc=/^📍 (-?[\d.]+,-?[\d.]+)$/.exec(m.body),who=/^👤 (.*)\n(.+)$/.exec(m.body);
 const link=(text,href)=>{const a=document.createElement('a');a.textContent=text;a.href=href;a.target='_blank';a.rel='noopener';return a};
@@ -567,6 +599,38 @@ else if(doc)el.append(link(m.body,doc.url+'&download='+encodeURIComponent(m.body
 else if(loc)el.append(mapCard(loc[1],m));
 else if(who){const t=document.createElement('span');t.textContent='👤 '+who[1];el.append(t,document.createElement('br'),link(who[2],'tel:'+who[2].replace(/[^+\d]/g,'')))}
 else el.append(document.createTextNode(m.body))}
+function overlay(cls){const o=document.createElement('div');o.className=cls;document.body.append(o);return o}
+function viewPhoto(src){const o=overlay('full'),x=trash('✕',()=>o.remove()),a=document.createElement('a'),img=document.createElement('img');a.textContent='⬇';a.href=src+(src.includes('?')?'&':'?')+'download=tajgram.jpg';img.src=src;img.onclick=()=>img.classList.toggle('zoom');const bar=document.createElement('div');bar.className='fbar';bar.append(x,a);o.append(bar,img)}
+document.addEventListener('click',e=>{if(e.target.matches('.m > img'))viewPhoto(e.target.src)});
+async function mediaView(){const group=!peer,id=group?gid:peer.id;let q=db.from(group?'group_messages':'messages').select().order('created_at',{ascending:false}).limit(1000);
+q=group?q.eq('group_id',id):q.or(`and(sender.eq.${me.id},receiver.eq.${id}),and(sender.eq.${id},receiver.eq.${me.id})`);
+const r=await q;if(r.error)return say('Хато: '+r.error.message);const list=r.data.filter(m=>(m.image||m.file)&&fresh(m,(group?'g:':'c:')+id)).slice(0,100);
+const s=list.length?await db.storage.from(group?'gchat':'chat').createSignedUrls(list.map(m=>m.image||m.file),3600):{data:[]};if(s.error)return say('Хато: '+s.error.message);
+const o=overlay('full media'),bar=document.createElement('div'),grid=document.createElement('div');bar.className='fbar';bar.append(trash('✕',()=>o.remove()));grid.className='grid';o.append(bar,grid);if(!list.length)grid.textContent=tr('Ҳоло медиа нест.');
+list.forEach((m,i)=>{const url=s.data?.[i]?.signedUrl;if(!url)return;let el;if(m.image){el=document.createElement('img');el.src=url;el.onclick=()=>viewPhoto(url)}else if(m.body.startsWith('🎬')){el=document.createElement('video');el.src=url;el.controls=true;el.preload='metadata'}else{el=document.createElement('a');el.textContent=m.body;el.href=url+'&download='+encodeURIComponent(m.body.slice(3))}grid.append(el)})}
+let rate=1;try{rate=Number(localStorage.getItem('rate'))||1}catch(x){}
+document.addEventListener('play',e=>{if(e.target.tagName==='AUDIO'&&e.target.closest('.m'))e.target.playbackRate=rate},true);
+new MutationObserver(()=>document.querySelectorAll('.m audio:not([data-spd])').forEach(a=>{a.dataset.spd=1;const b=trash(rate+'x',()=>{rate=rate===1?1.5:rate===1.5?2:1;try{localStorage.setItem('rate',rate)}catch(x){}document.querySelectorAll('.spd').forEach(n=>n.textContent=rate+'x');document.querySelectorAll('.m audio').forEach(n=>n.playbackRate=rate)});b.type='button';b.className='spd';a.after(b)})).observe(document.body,{childList:true,subtree:true});
+function applyFs(){let v='';try{v=localStorage.getItem('fs')||''}catch(x){}const c=document.documentElement.classList;c.remove('fs-s','fs-l');if(v)c.add(v)}
+function fontMenu(){popup([['Хурд','fs-s'],['Миёна',''],['Калон','fs-l']].map(([n,v])=>[n,()=>{try{localStorage.setItem('fs',v)}catch(x){}applyFs()}]))}
+applyFs();
+const pinGet=()=>{try{return localStorage.getItem('pin')}catch(x){return null}};
+async function pinHash(p){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tajgram:'+p));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+let wrong=0;
+function showLock(){if(!pinGet()||document.querySelector('.lock'))return;const o=overlay('lock'),h=document.createElement('b'),i=document.createElement('input');h.textContent=tr('Рамзи 4-рақама');i.type='password';i.inputMode='numeric';i.maxLength=4;i.autocomplete='off';
+i.oninput=async()=>{if(i.value.length<4)return;if(await pinHash(i.value)===pinGet()){wrong=0;o.remove();return}i.value='';h.textContent=tr('Рамз нодуруст аст.');if(++wrong>=5){i.disabled=true;setTimeout(()=>{i.disabled=false;wrong=0},30000)}};
+o.append(h,i,trash('Рамзро фаромӯш кардам',async()=>{if(!confirm(tr('Аз ҳисоб мебароед ва бо парол аз нав медароед?')))return;localStorage.removeItem('pin');await db.auth.signOut({scope:'local'});location.reload()}));i.focus()}
+async function lockMenu(){if(pinGet())return popup([['Хомӯш кардани қулф',()=>{localStorage.removeItem('pin');say('Қулф хомӯш шуд.')}]]);
+const a=prompt(tr('Рамзи 4-рақама'));if(a===null)return;if(!/^\d{4}$/.test(a))return alert(tr('Маҳз 4 рақам нависед.'));if(prompt(tr('Рамзро такрор кунед'))!==a)return alert(tr('Рамзҳо мувофиқ нестанд.'));
+try{localStorage.setItem('pin',await pinHash(a));alert(tr('Қулф фаъол шуд.'))}catch(x){alert('Хато: '+x.message)}}
+let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>60000)showLock()});
+showLock();
+function pollForm(u){const o=overlay('cover'),f=document.createElement('form');f.className='pop poll';const inputs=['Савол','Ҷавоби 1','Ҷавоби 2','Ҷавоби 3','Ҷавоби 4'].map((p,n)=>{const i=document.createElement('input');i.placeholder=tr(p);i.maxLength=80;i.required=n<3;f.append(i);return i});
+const send=document.createElement('button');send.textContent=tr('Фиристодан');f.append(send,Object.assign(trash('✕',()=>o.remove()),{type:'button'}));o.append(f);
+f.onsubmit=e=>{e.preventDefault();const [q,...a]=inputs.map(i=>i.value.trim()),opts=a.filter(Boolean);if(!q||opts.length<2)return;o.remove();sendText(u,'📊 '+q+'\n'+opts.map(x=>'- '+x).join('\n'))}}
+const isPoll=m=>!!m.group_id&&!m.file&&m.body.startsWith('📊 ')&&m.body.includes('\n- ');
+function pollCard(el,m){const [q,...opts]=m.body.split('\n- '),t=document.createElement('b');t.textContent=q;el.append(t);opts.slice(0,4).forEach((o,i)=>{const b=trash(o,()=>react(m,'v'+i));b.type='button';b.className='opt';b.dataset.v='v'+i;b.dataset.text=o;el.append(b)})}
+function paintPoll(d,list){d.querySelectorAll('.opt').forEach(b=>{const v=list.filter(x=>x.emoji===b.dataset.v);b.textContent=b.dataset.text+' · '+v.length;b.classList.toggle('my',v.some(x=>x.user_id===me.id))})}
 async function sendFile(u,blob,ext,type,col,body){const bucket=u.group?'gchat':'chat',name=`${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`,path=u.group?`${u.id}/${me.id}/${name}`:`${me.id}/${u.id}/${name}`;
 const up=await db.storage.from(bucket).upload(path,blob,{contentType:type});if(up.error)throw up.error;
 const r=await db.from(u.group?'group_messages':'messages').insert({[u.group?'group_id':'receiver']:u.id,body,[col]:path}).select('id').single();if(r.error)throw r.error;say('');if(u.id!==me.id)push(r.data.id,u.group);if(u.group)groupLoad();else load()}
