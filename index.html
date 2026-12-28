@@ -276,6 +276,9 @@ Email-и худро тасдиқ кунед.|Подтвердите свой ema
 Сабз|Зелёный|Green|سبز
 Гулобӣ|Розовый|Pink|صورتی
 Шаб|Ночь|Night|شب
+Нест кардани ҳисоб|Удалить аккаунт|Delete account|حذف حساب
+Ҳисоб ва паёмҳои шумо барои ҳамеша нест мешаванд. Барои тасдиқ номи корбари худро нависед:|Аккаунт и сообщения будут удалены навсегда. Для подтверждения напишите свой username:|Your account and messages will be deleted forever. Type your username to confirm:|حساب و پیام‌های شما برای همیشه حذف می‌شود. برای تأیید نام کاربری خود را بنویسید:
+Номи корбар мувофиқ нест.|Имя пользователя не совпадает.|The username does not match.|نام کاربری مطابقت ندارد.
 Стикер|Стикер|Sticker|استیکر
 Бойгонӣ|Архив|Archive|بایگانی
 Ба бойгонӣ|В архив|Archive chat|بایگانی کردن
@@ -435,6 +438,12 @@ function tajik(){if(LANG!=='tg')return;const t=$('#t'),bar=document.createElemen
 [...'ғӣқӯҳҷ'].forEach(ch=>{const b=document.createElement('button');b.type='button';b.textContent=ch;b.onpointerdown=e=>e.preventDefault();
 b.onclick=()=>{const a=t.selectionStart,z=t.selectionEnd;if(t.value.length-(z-a)>=t.maxLength)return;const before=t.value.slice(0,a).trim();t.setRangeText(!before||/[.!?]$/.test(before)?ch.toUpperCase():ch,a,z,'end');t.focus();t.dispatchEvent(new Event('input'))};bar.append(b)});
 t.onfocus=()=>bar.hidden=false;t.onblur=()=>bar.hidden=true;$('form').before(bar)}
+async function deleteAccount(){const typed=prompt(tr('Ҳисоб ва паёмҳои шумо барои ҳамеша нест мешаванд. Барои тасдиқ номи корбари худро нависед:')+' '+me.username);if(typed===null)return;
+if(typed.trim().replace(/^@/,'').toLowerCase()!==me.username.toLowerCase())return alert(tr('Номи корбар мувофиқ нест.'));
+if(me.avatar)await db.storage.from('avatars').remove([me.avatar]);
+const r=await db.rpc('delete_account');if(r.error)return alert('Хато: '+r.error.message);
+try{Object.keys(localStorage).filter(k=>k.startsWith('draft:'+me.id)).forEach(k=>localStorage.removeItem(k))}catch(x){}
+await db.auth.signOut({scope:'local'});location.reload()}
 const draftKey=u=>`draft:${me.id}:${u.group?'g':'c'}:${u.id}`;
 function draft(u,v){try{if(v===undefined)return localStorage.getItem(draftKey(u))||'';v?localStorage.setItem(draftKey(u),v):localStorage.removeItem(draftKey(u))}catch(x){}return ''}
 function composer(u){replyTo=null;editing=null;tajik();$('#t').value=draft(u);$('#t').addEventListener('input',()=>{if(!editing)draft(u,$('#t').value)});$('form').addEventListener('submit',()=>{if(!editing)draft(u,'')});$('#back').innerHTML=svg('<path d="M20 12H4M10 6l-6 6 6 6"/>');$('#att').onclick=()=>rec?stopRec(false):attachMenu(u);const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
@@ -593,7 +602,7 @@ function ava(u){const s=document.createElement('span');s.className='ava';if(u.av
 function profile(){peer=null;A.innerHTML=`<header><button id="back" aria-label="Бозгашт">‹</button><b>Профил</b></header><form class="auth"><div id="pv"></div><button type="button" class="alt" id="ch">Расм интихоб кунед</button><input id="pf" type="file" accept="image/*" hidden><input id="nm" maxlength="40" placeholder="Номи шумо"><input id="ab" maxlength="150" placeholder="Дар бораи ман"><p class="muted" id="un"></p><button>Захира кардан</button><p class="muted" id="err"></p></form>`;
 let blob=null;const nb=document.createElement('button');nb.type='button';nb.className='alt';
 const label=()=>nb.textContent=window.Notification&&Notification.permission==='granted'?'🔔 Огоҳинома фаъол аст':'🔔 Фаъол кардани огоҳинома';label();$('#ch').after(nb);
-nb.onclick=async()=>{if(!window.Notification)return say('Ин браузер огоҳиномаро дастгирӣ намекунад.');const p=await Notification.requestPermission();label();if(p==='granted'){say('');return subscribe()}say('Иҷозат дода нашуд. Онро дар танзимоти телефон фаъол кунед.')};$('#nm').value=me.name||'';$('#ab').value=me.about||'';$('#un').textContent='@'+me.username;$('#pv').append(ava(me));$('#back').onclick=list;$('#ch').onclick=()=>$('#pf').click();
+nb.onclick=async()=>{if(!window.Notification)return say('Ин браузер огоҳиномаро дастгирӣ намекунад.');const p=await Notification.requestPermission();label();if(p==='granted'){say('');return subscribe()}say('Иҷозат дода нашуд. Онро дар танзимоти телефон фаъол кунед.')};$('#nm').value=me.name||'';$('#ab').value=me.about||'';const del=trash('Нест кардани ҳисоб',deleteAccount);del.type='button';del.style.cssText='background:none;color:#d92d20;margin-top:24px';$('#ab').parentNode.append(del);$('#un').textContent='@'+me.username;$('#pv').append(ava(me));$('#back').onclick=list;$('#ch').onclick=()=>$('#pf').click();
 $('#pf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{blob=await shrink(f);const s=document.createElement('span'),i=document.createElement('img');s.className='ava';i.src=URL.createObjectURL(blob);s.append(i);$('#pv').replaceChildren(s)}catch(x){say(x.message)}};
 $('form').onsubmit=async e=>{e.preventDefault();say('Захира мешавад…');try{const change={name:$('#nm').value.trim()||null,about:$('#ab').value.trim()||null},old=me.avatar;
 if(blob){change.avatar=`${me.id}/${Date.now()}.jpg`;const up=await db.storage.from('avatars').upload(change.avatar,blob,{contentType:'image/jpeg'});if(up.error)throw up.error}
