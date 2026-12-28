@@ -119,7 +119,7 @@ const DICT=`Блок кардан|Заблокировать|Block|مسدود ک
 Файл нарафт: |Файл не отправлен: |File not sent: |فایل ارسال نشد: 
 Бор шуда истодааст…|Загрузка…|Loading…|در حال بارگذاری…
 Интернетро санҷед ва саҳифаро аз нав кушоед.|Проверьте интернет и откройте страницу снова.|Check your internet and reload the page.|اینترنت را بررسی و صفحه را دوباره باز کنید.
-Парол (камаш 6 аломат)|Пароль (минимум 6 символов)|Password (at least 6 characters)|رمز (حداقل ۶ نویسه)
+Парол|Пароль|Password|گذرواژه
 Даромадан|Войти|Sign in|ورود
 Сабти ном|Регистрация|Sign up|ثبت‌نام
 Паролро фаромӯш кардам|Забыли пароль?|Forgot password?|رمز را فراموش کرده‌ام
@@ -130,7 +130,7 @@ Email-и худро тасдиқ кунед.|Подтвердите свой ema
 Мактуб фиристода шуд. Почтаро санҷед.|Письмо отправлено. Проверьте почту.|Email sent. Check your inbox.|ایمیل فرستاده شد. صندوق خود را ببینید.
 Пайванд кӯҳна шудааст ё аллакай истифода шудааст. Аз нав дархост кунед.|Ссылка устарела или уже использована. Запросите снова.|The link expired or was already used. Request a new one.|پیوند منقضی یا استفاده شده است. دوباره درخواست کنید.
 Пароли нав|Новый пароль|New password|رمز جدید
-Пароли нав (камаш 6 аломат)|Новый пароль (минимум 6 символов)|New password (at least 6 characters)|رمز جدید (حداقل ۶ نویسه)
+Пароли нав (камаш 8 аломат)|Новый пароль (минимум 8 символов)|New password (at least 8 characters)|رمز جدید (حداقل ۸ نویسه)
 Захира кардан|Сохранить|Save|ذخیره
 Номи корбарӣ интихоб кунед|Выберите имя пользователя|Choose a username|نام کاربری انتخاب کنید
 масалан ali_95|например ali_95|e.g. ali_95|مثلاً ali_95
@@ -345,7 +345,7 @@ const hashAtStart=location.hash;
 const db=supabase.createClient('https://gxyiiahthhsxjdtpueid.supabase.co','sb_publishable_JBV2IDpB2kOBa1NfztTu3A_RQYDlu8R');
 let me=null,peer=null,users=[];
 const say=t=>{const e=$('#err');if(e)e.textContent=t};
-function auth(){me=peer=null;A.innerHTML=`<form class="auth"><img src="icon-192.png" alt=""><h2>Tajgram</h2><input id="e" type="email" placeholder="Email" required><input id="p" type="password" placeholder="Парол (камаш 6 аломат)" minlength="6" required><button>Даромадан</button><button type="button" class="alt" id="up">Сабти ном</button><button type="button" class="alt" id="fp">Паролро фаромӯш кардам</button><p class="muted" id="err"></p></form>`;
+function auth(){me=peer=null;A.innerHTML=`<form class="auth"><img src="icon-192.png" alt=""><h2>Tajgram</h2><input id="e" type="email" placeholder="Email" required><input id="p" type="password" placeholder="Парол" minlength="6" required><button>Даромадан</button><button type="button" class="alt" id="up">Сабти ном</button><button type="button" class="alt" id="fp">Паролро фаромӯш кардам</button><p class="muted" id="err"></p></form>`;
 $('#fp').onclick=forgot;const mb=document.createElement('button'),lg=document.createElement('div');mb.type='button';mb.id='lm';mb.textContent='⋮';mb.setAttribute('aria-label','Забон');lg.id='langs';lg.hidden=true;const head=document.createElement('button'),sub=document.createElement('div');head.type='button';head.textContent='🌐 Забон';sub.hidden=true;head.onclick=()=>sub.hidden=!sub.hidden;LANGS.forEach(([c,n])=>{const b=document.createElement('button');b.type='button';b.textContent=(c===LANG?'✓ ':'')+n;b.onclick=()=>setLang(c);sub.append(b)});lg.append(head,sub);mb.onclick=()=>{lg.hidden=!lg.hidden;sub.hidden=true};$('form').append(mb,lg);
 const go=async isNew=>{if(!$('form').reportValidity())return;say('Интизор шавед…');const c={email:$('#e').value.trim(),password:$('#p').value};
 const {data,error}=isNew?await db.auth.signUp({...c,options:{emailRedirectTo:'https://muflihun3031.github.io/tajgram/'}}):await db.auth.signInWithPassword(c);
@@ -353,7 +353,7 @@ if(error)return say('Хато: '+error.message);if(!data.session)return say('Ema
 $('form').onsubmit=e=>{e.preventDefault();go(false)};$('#up').onclick=()=>go(true)}
 async function forgot(){const email=$('#e').value.trim();if(!email)return say('Аввал email-и худро нависед.');say('Фиристода мешавад…');
 const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:'https://muflihun3031.github.io/tajgram/'});say(error?'Хато: '+error.message:'Мактуб фиристода шуд. Почтаро санҷед.')}
-function newPassword(id){A.innerHTML='<form class="auth"><img src="icon-192.png" alt=""><h2>Пароли нав</h2><input id="p" type="password" placeholder="Пароли нав (камаш 6 аломат)" minlength="6" required autocomplete="new-password"><button>Захира кардан</button><p class="muted" id="err"></p></form>';
+function newPassword(id){A.innerHTML='<form class="auth"><img src="icon-192.png" alt=""><h2>Пароли нав</h2><input id="p" type="password" placeholder="Пароли нав (камаш 8 аломат)" minlength="8" required autocomplete="new-password"><button>Захира кардан</button><p class="muted" id="err"></p></form>';
 $('form').onsubmit=async e=>{e.preventDefault();say('Интизор шавед…');const {error}=await db.auth.updateUser({password:$('#p').value});if(error)return say('Хато: '+error.message);history.replaceState(null,'',location.pathname);start(id)}}
 async function start(id){const {data,error}=await db.from('profiles').select().eq('id',id).maybeSingle();
 if(error){A.innerHTML='<p class="auth" id="err"></p>';return say('Хато: '+error.message)}
