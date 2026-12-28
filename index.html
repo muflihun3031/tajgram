@@ -81,6 +81,8 @@ html.wp.wp #log{background:var(--wp) center/cover}
 html.fs-s .m,html.fs-s #t{font-size:14px}html.fs-l .m,html.fs-l #t{font-size:20px}
 .m .opt{display:block;width:100%;min-width:200px;margin-top:6px;padding:8px 10px;text-align:left;border-radius:8px;background:#8882;color:inherit}.m .opt.my{outline:2px solid #0757ee}
 .pop.poll{display:flex;flex-direction:column;gap:6px;padding:12px;width:min(320px,90vw)}
+.m a.lnk{color:#0757ee;text-decoration:underline;overflow-wrap:anywhere}html.dark .m a.lnk{color:#7db4ff}
+#mn button{display:block;width:100%;text-align:left;padding:10px 14px;background:none;color:inherit;border-top:1px solid #8883}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
@@ -284,6 +286,11 @@ Email-и худро тасдиқ кунед.|Подтвердите свой ema
 Сабз|Зелёный|Green|سبز
 Гулобӣ|Розовый|Pink|صورتی
 Шаб|Ночь|Night|شب
+Паём дар вақти муайян|Отложенное сообщение|Scheduled message|پیام زمان‌بندی‌شده
+Паём|Сообщение|Message|پیام
+Ба нақша гирифтан|Запланировать|Schedule|زمان‌بندی
+Вақти ояндаро интихоб кунед.|Выберите время в будущем.|Choose a future time.|زمانی در آینده انتخاب کنید.
+Корбар ёфт нашуд.|Пользователь не найден.|User not found.|کاربر پیدا نشد.
 Медиаи чат|Медиа чата|Chat media|رسانه گفتگو
 Ҳоло медиа нест.|Пока нет медиа.|No media yet.|هنوز رسانه‌ای نیست.
 Андозаи ҳарфҳо|Размер шрифта|Font size|اندازه قلم
@@ -477,7 +484,7 @@ try{Object.keys(localStorage).filter(k=>k.startsWith('draft:'+me.id)).forEach(k=
 await db.auth.signOut({scope:'local'});location.reload()}
 const draftKey=u=>`draft:${me.id}:${u.group?'g':'c'}:${u.id}`;
 function draft(u,v){try{if(v===undefined)return localStorage.getItem(draftKey(u))||'';v?localStorage.setItem(draftKey(u),v):localStorage.removeItem(draftKey(u))}catch(x){}return ''}
-function composer(u){replyTo=null;editing=null;tajik();$('#t').value=draft(u);$('#t').addEventListener('input',()=>{if(!editing)draft(u,$('#t').value)});$('form').addEventListener('submit',()=>{if(!editing)draft(u,'')});$('#back').innerHTML=svg('<path d="M20 12H4M10 6l-6 6 6 6"/>');$('#att').onclick=()=>rec?stopRec(false):attachMenu(u);const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
+function composer(u){replyTo=null;editing=null;tajik();if(u.group)mentions(u);$('#t').value=draft(u);$('#t').addEventListener('input',()=>{if(!editing)draft(u,$('#t').value)});$('form').addEventListener('submit',()=>{if(!editing)draft(u,'')});$('#back').innerHTML=svg('<path d="M20 12H4M10 6l-6 6 6 6"/>');$('#att').onclick=()=>rec?stopRec(false):attachMenu(u);const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
 mb.onclick=()=>{if(!rec&&typed())$('form').requestSubmit()};
 mb.onpointerdown=e=>{e.preventDefault();if(typed()||rec||e.button)return;mb.setPointerCapture(e.pointerId);x0=e.clientX;holding=true;startRec(u)};
 mb.onpointerup=e=>{if(!holding)return;holding=false;if(!rec)return;const short=Date.now()-rec.start<700,away=(LANG==='fa'?e.clientX-x0:x0-e.clientX)>80;
@@ -494,7 +501,7 @@ const STK=['😀','😂','😍','🥰','😎','😭','😡','🤔','👍','👏'
 function stickers(u){const box=popup([]),g=document.createElement('div');g.className='stks';STK.forEach(e=>g.append(trash(e,()=>{box.parentNode.remove();sendText(u,e)})));box.prepend(g)}
 function attachMenu(u){const old=$('#sheet');if(old)return old.remove();const box=document.createElement('div');box.id='sheet';
 const pick=(accept,capture,fn)=>{const i=document.createElement('input');i.type='file';if(accept)i.accept=accept;if(capture)i.capture=capture;else i.multiple=true;i.onchange=async()=>{for(const f of [...i.files].slice(0,10))await fn(f)};i.click()};
-[...(u.group?[[['#16a34a','<path d="M5 20V10M12 20V4M19 20v-7"/>'],'Пурсиш',()=>pollForm(u)]]:[]),[['#f59e0b','<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>'],'Стикер',()=>stickers(u)],[['#7b5cf0','<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>'],'Галерея',()=>$('#file').click()],[['#e8467c','<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'],'Камера',()=>pick('image/*','environment',async f=>{say('Расм фиристода мешавад…');try{await sendFile(u,await shrink(f),'jpg','image/jpeg','image','📷 Расм')}catch(x){say('Расм нарафт: '+x.message)}})],
+[...(u.group?[[['#16a34a','<path d="M5 20V10M12 20V4M19 20v-7"/>'],'Пурсиш',()=>pollForm(u)]]:[]),[['#0ea5e9','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],'Паём дар вақти муайян',()=>scheduleForm(u)],[['#f59e0b','<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>'],'Стикер',()=>stickers(u)],[['#7b5cf0','<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>'],'Галерея',()=>$('#file').click()],[['#e8467c','<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'],'Камера',()=>pick('image/*','environment',async f=>{say('Расм фиристода мешавад…');try{await sendFile(u,await shrink(f),'jpg','image/jpeg','image','📷 Расм')}catch(x){say('Расм нарафт: '+x.message)}})],
 [['#16a34a','<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'],'Геопозиция',()=>{say('Ҷойгиршавӣ муайян мешавад…');navigator.geolocation.getCurrentPosition(g=>sendText(u,`📍 ${g.coords.latitude.toFixed(6)},${g.coords.longitude.toFixed(6)}`),()=>say('Ба ҷойгиршавӣ иҷозат диҳед.'),{enableHighAccuracy:true,timeout:15000})}],
 [['#f08a1d','<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'],'Контакт',()=>contact(u)],
 [['#0757ee','<path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 13h7M9 17h7"/>'],'Документ',()=>pick('',null,async f=>{if(f.size>10485760)return say('Файл аз 10 МБ калон аст.');say('Файл фиристода мешавад…');try{const ext=(f.name.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8)||'bin';await sendFile(u,f,ext,f.type||'application/octet-stream','file','📄 '+f.name.slice(0,200))}catch(x){say('Файл нарафт: '+x.message)}})]
@@ -598,7 +605,23 @@ if(doc&&m.body.startsWith('🎬')){const v=document.createElement('video');v.con
 else if(doc)el.append(link(m.body,doc.url+'&download='+encodeURIComponent(m.body.slice(3))));
 else if(loc)el.append(mapCard(loc[1],m));
 else if(who){const t=document.createElement('span');t.textContent='👤 '+who[1];el.append(t,document.createElement('br'),link(who[2],'tel:'+who[2].replace(/[^+\d]/g,'')))}
-else el.append(document.createTextNode(m.body))}
+else rich(el,m)}
+function rich(el,m){const rx=m.group_id?/(https?:\/\/[^\s<>]+[^\s<>.,!?;:)»"']|@[A-Za-z0-9_]{3,})/g:/(https?:\/\/[^\s<>]+[^\s<>.,!?;:)»"'])/g;
+m.body.split(rx).forEach((part,i)=>{if(!part)return;if(!(i%2))return el.append(document.createTextNode(part));const a=document.createElement('a');a.textContent=part;a.className='lnk';
+if(part[0]==='@'){a.href='#';a.onclick=e=>{e.preventDefault();openMention(part.slice(1),m.group_id)}}else{a.href=part;a.target='_blank';a.rel='noopener noreferrer'}el.append(a)})}
+async function openMention(name,id){const r=await db.from('profiles').select().eq('username',name.toLowerCase()).maybeSingle();if(!r.data)return say('Корбар ёфт нашуд.');
+userPage(r.data,async()=>{const g=await db.from('groups').select().eq('id',id).single();g.data?groupChat(g.data):groups()})}
+async function mentions(u){const bar=document.createElement('div');bar.id='mn';$('form').before(bar);const input=$('#t');
+const r=await db.from('group_members').select('user_id').eq('group_id',u.id);if(r.error||!bar.isConnected)return;const p=await db.from('profiles').select().in('id',r.data.map(x=>x.user_id));if(p.error)return;
+input.addEventListener('input',()=>{bar.textContent='';const before=input.value.slice(0,input.selectionStart),hit=/(^|\s)@([^\s@]*)$/.exec(before);if(!hit)return;const q=hit[2].toLowerCase();
+p.data.filter(x=>x.id!==me.id&&(x.username+' '+(x.name||'')).toLowerCase().includes(q)).slice(0,5).forEach(x=>{const b=trash((x.name?x.name+' ':'')+'@'+x.username,()=>{const head=before.slice(0,before.length-q.length-1)+'@'+x.username+' ';input.value=head+input.value.slice(before.length);bar.textContent='';input.focus();input.setSelectionRange(head.length,head.length);input.dispatchEvent(new Event('input'))});b.type='button';bar.append(b)})})}
+async function scheduleForm(u){const o=overlay('cover'),f=document.createElement('form'),text=document.createElement('input'),when_=document.createElement('input'),send=document.createElement('button'),list=document.createElement('div');f.className='pop poll';
+text.placeholder=tr('Паём');text.maxLength=2000;text.required=true;text.value=$('#t')?.value||'';when_.type='datetime-local';when_.required=true;send.textContent=tr('Ба нақша гирифтан');
+const x=trash('✕',()=>o.remove());x.type='button';f.append(text,when_,send,list,x);o.append(f);const target=String(u.id),kind=u.group?'g':'m';
+const refresh=async()=>{const r=await db.from('scheduled').select().eq('kind',kind).eq('target',target).order('send_at');if(r.error)return say('Хато: '+r.error.message);list.textContent='';
+r.data.forEach(s=>{const b=trash('🗑 '+new Date(s.send_at).toLocaleString()+' · '+s.body,async()=>{const d=await db.from('scheduled').delete().eq('id',s.id);if(d.error)return say('Хато: '+d.error.message);refresh()});b.type='button';list.append(b)})};
+f.onsubmit=async e=>{e.preventDefault();const at=new Date(when_.value),body=text.value.trim();if(!body)return;if(!(at>Date.now()))return alert(tr('Вақти ояндаро интихоб кунед.'));
+const r=await db.from('scheduled').insert({kind,target,body,send_at:at.toISOString()});if(r.error)return say('Хато: '+r.error.message);if($('#t')&&$('#t').value===body){$('#t').value='';draft(u,'')}text.value='';refresh()};refresh()}
 function overlay(cls){const o=document.createElement('div');o.className=cls;document.body.append(o);return o}
 function viewPhoto(src){const o=overlay('full'),x=trash('✕',()=>o.remove()),a=document.createElement('a'),img=document.createElement('img');a.textContent='⬇';a.href=src+(src.includes('?')?'&':'?')+'download=tajgram.jpg';img.src=src;img.onclick=()=>img.classList.toggle('zoom');const bar=document.createElement('div');bar.className='fbar';bar.append(x,a);o.append(bar,img)}
 document.addEventListener('click',e=>{if(e.target.matches('.m > img'))viewPhoto(e.target.src)});
