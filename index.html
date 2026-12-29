@@ -95,6 +95,13 @@ html.fs-s .m,html.fs-s #t{font-size:14px}html.fs-l .m,html.fs-l #t{font-size:20p
 .pscreen>b{margin:auto;font-size:140px}.pscreen .fbar button{font-size:17px}
 .cover.sheet{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:#0006;padding:0}.cover.sheet .pop{width:100%;max-width:520px;margin:0;border-radius:18px 18px 0 0;padding:8px 0 calc(12px + env(safe-area-inset-bottom));background:#fff;color:#111}html.dark .cover.sheet .pop{background:#17212f;color:#eee}
 .cover.sheet .pop button{display:flex;align-items:center;gap:14px;width:100%;margin:0;padding:14px 20px;background:none;color:inherit;font-size:16px;text-align:left}
+#call h2{position:absolute;top:calc(18px + env(safe-area-inset-top,0px));left:72px;right:72px;margin:0;font-size:22px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#call p#cs{position:absolute;top:calc(48px + env(safe-area-inset-top,0px));left:16px;right:16px;margin:0;font-size:16px;text-align:center}
+#call video#self{top:calc(92px + env(safe-area-inset-top,0px))}
+#call button.mini{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:12px;width:48px;height:48px;padding:12px;border-radius:50%;background:#0007;color:#fff}.mini svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#call.min{inset:auto;top:calc(8px + env(safe-area-inset-top,0px));right:8px;width:190px;height:56px;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px #0006;cursor:pointer;gap:0}
+#call.min.vid{width:120px;height:170px}#call.min div,#call.min video#self,#call.min button.mini{display:none}
+#call.min h2{top:8px;left:8px;right:8px;font-size:15px}#call.min p#cs{top:30px;left:8px;right:8px;font-size:13px}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
@@ -298,6 +305,7 @@ Email-и худро тасдиқ кунед.|Подтвердите свой ema
 Сабз|Зелёный|Green|سبز
 Гулобӣ|Розовый|Pink|صورتی
 Шаб|Ночь|Night|شب
+Хурд кардани занг|Свернуть звонок|Minimize call|کوچک کردن تماس
 Иваз кардан|Изменить|Edit|ویرایش
 Чати махфӣ|Секретный чат|Secret chat|گفتگوی محرمانه
 Паёми махфӣ|Секретное сообщение|Secret message|پیام محرمانه
@@ -800,7 +808,7 @@ function callBox(name,status,buttons){let b=document.getElementById('call');if(!
 b.replaceChildren();const n=document.createElement('h2'),s=document.createElement('p'),row=document.createElement('div');n.textContent=name;s.id='cs';s.textContent=status;
 buttons.forEach(([text,cls,fn])=>{const x=document.createElement('button');x.textContent=text;x.className=cls;x.onclick=fn;row.append(x)});b.append(n,s,row)}
 const callStatus=t=>{const e=document.getElementById('cs');if(e)e.textContent=t};
-function hangup(send,note){const c=call;if(!c)return;call=null;stopTone();clearTimeout(c.timer);
+function hangup(send,note){const c=call;if(!c)return;call=null;stopTone();clearTimeout(c.timer);clearInterval(c.tick);
 if(c.out){const d=c.t0&&Math.round((Date.now()-c.t0)/1000);c.state=c.t0?Math.floor(d/60)+':'+String(d%60).padStart(2,'0'):c.answered?'пайваст нашуд':note==='Ҷавоб нашуд.'?'ҷавоб нашуд':note==='Занг анҷом ёфт.'?'рад шуд':note?'пайваст нашуд':'бекор шуд';logCall(c)}if(send)sig(c.id,'end',{cid:c.cid}).then(()=>{});
 c.stream?.getTracks().forEach(t=>t.stop());c.pc?.close();document.getElementById('call')?.remove();if(note)say(note)}
 const red=()=>['Қатъ кардан','no',()=>hangup(true)];
@@ -814,7 +822,10 @@ async function routes(c){const box=document.getElementById('call');if(!box)retur
 const mics=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId!=='default'&&d.label);if(call!==c)return;
 if(mics.length<2)return callStatus('Танҳо як дастгоҳи садо ёфт шуд.');const m=document.createElement('div');m.id='routes';
 mics.forEach(d=>{const b=document.createElement('button');b.textContent=routeName(d.label);b.onclick=async()=>{m.remove();try{await swapTrack(c,'audio',{deviceId:{exact:d.deviceId}})}catch(x){callStatus('Садо иваз нашуд: '+x.message)}};m.append(b)});box.append(m)}
-function controls(c){const row=document.querySelector('#call div');if(!row)return;row.className='ctl';row.replaceChildren();const track=k=>c.stream.getTracks().find(t=>t.kind===k);
+function minButton(c){const box=document.getElementById('call');if(!box||box.querySelector('.mini'))return;const m=document.createElement('button');m.type='button';m.className='mini';m.setAttribute('aria-label',tr('Хурд кардани занг'));m.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 4l-6 6M14 5v5h5M4 20l6-6M5 14h5v5"/></svg>';
+m.onclick=e=>{e.stopPropagation();box.classList.add('min');box.classList.toggle('vid',!!c.video)};box.onclick=()=>box.classList.remove('min');box.append(m)}
+const clock=c=>{const d=Math.floor((Date.now()-c.t0)/1000),h=Math.floor(d/3600),m=Math.floor(d/60)%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(d%60).padStart(2,'0')};
+function controls(c){const row=document.querySelector('#call div');if(!row)return;minButton(c);row.className='ctl';row.replaceChildren();const track=k=>c.stream.getTracks().find(t=>t.kind===k);
 const toggle=(kind,off,on)=>(b,t)=>{const x=track(kind);x.enabled=!x.enabled;b.classList.toggle('off',!x.enabled);t.textContent=x.enabled?on:off};
 if(c.video){let face='user';row.append(ctl('flip','Гардонидан',async()=>{face=face==='user'?'environment':'user';try{await swapTrack(c,'video',{facingMode:face});document.getElementById('self')?.classList.toggle('back',face!=='user')}catch(x){callStatus('Камера иваз нашуд: '+x.message)}}),
 ctl('video','Видео хомӯш',toggle('video','Видео фаъол','Видео хомӯш')))}
@@ -828,7 +839,7 @@ const iceServers=await iceList();if(call!==c)return;
 const pc=c.pc=new RTCPeerConnection({iceServers});stream.getTracks().forEach(t=>pc.addTrack(t,stream));
 const show=(id,src)=>{const box=document.getElementById('call');if(!box)return;let v=document.getElementById(id);if(!v){v=document.createElement(c.video?'video':'audio');v.id=id;v.autoplay=true;v.playsInline=true;v.muted=id==='self';box.append(v)}if(v.srcObject!==src)v.srcObject=src};
 if(c.video)show('self',stream);pc.ontrack=e=>show('remote',e.streams[0]);controls(c);
-pc.onconnectionstatechange=()=>{if(call!==c)return;if(pc.connectionState==='connected'){c.t0=c.t0||Date.now();clearTimeout(c.timer);callStatus('Гуфтугӯ идома дорад')}if(pc.connectionState==='failed')hangup(true,'Занг пайваст нашуд.')};return pc}
+pc.onconnectionstatechange=()=>{if(call!==c)return;if(pc.connectionState==='connected'){c.t0=c.t0||Date.now();clearTimeout(c.timer);callStatus(clock(c));clearInterval(c.tick);c.tick=setInterval(()=>call===c?callStatus(clock(c)):clearInterval(c.tick),1000)}if(pc.connectionState==='failed')hangup(true,'Занг пайваст нашуд.')};return pc}
 const gathered=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();setTimeout(ok,5000);pc.addEventListener('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&ok())});
 async function startCall(u,video){if(call)return;const c=call={out:true,video,id:u.id,cid:String(Date.now())+Math.random().toString(36).slice(2)};
 callBox(u.name||'@'+u.username,isOnline(u.id)?'Занг меравад… Дӯст фаъол аст':'Занг меравад… Дӯст ҳоло фаъол нест',[red()]);tone(false);c.timer=setTimeout(()=>hangup(true,'Ҷавоб нашуд.'),45000);
