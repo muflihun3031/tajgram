@@ -109,6 +109,7 @@ html.dark form.send textarea{background:#1c2a3b;color:#e6edf7}html.fs-s #t{font-
 .day{align-self:center;flex:none;font-size:12px;padding:3px 10px;border-radius:10px;background:#8883}.cap{white-space:pre-wrap;overflow-wrap:anywhere;padding-top:4px;max-width:260px}#downwrap{position:relative;height:0;z-index:4}#down{position:absolute;right:12px;bottom:10px;width:44px;height:44px;padding:0;border-radius:50%;font-size:22px;background:#0757ee;color:#fff;border:0;box-shadow:0 2px 8px #0005}#down[hidden]{display:none}
 #log>.m{touch-action:pan-y pinch-zoom}#stories{display:flex;gap:10px;overflow-x:auto;padding:4px 10px;flex:none}#stories button{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:2px;color:inherit;width:68px;flex:none}#stories small{font-size:11px;max-width:68px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#stories .ring>:first-child{outline:3px solid #0757ee;outline-offset:1px}.full.story{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;color:#fff;padding:60px 12px}.story>b{position:absolute;top:18px;left:14px}.story img{max-width:100%;max-height:75%;object-fit:contain}.story p{font-size:22px;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}.story .sdel{position:absolute;bottom:16px}#qrbox{margin:auto;background:#fff;color:#000;padding:20px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:14px}
 #qrbtn{margin-left:auto;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:14px;background:#0757ee;display:flex;align-items:center;justify-content:center}#qrbtn svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.story video{max-width:100%;max-height:70%;border-radius:16px}.story .seye{position:absolute;bottom:16px;left:16px}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <link rel="preconnect" href="https://gxyiiahthhsxjdtpueid.supabase.co" crossorigin>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -382,6 +383,13 @@ QR бор нашуд. Силкаро фиристед.|QR не загрузил�
 Матни ҳикоя|Текст истории|Story text|متن استوری
 Навиштаҷот (ихтиёрӣ)|Подпись (необязательно)|Caption (optional)|زیرنویس (اختیاری)
 Ҳикоя нест шавад?|Удалить историю?|Delete story?|استوری حذف شود؟
+Сканер кардан|Сканировать|Scan|اسکن
+📷 Сканер кардан|📷 Сканировать|📷 Scan|📷 اسکن
+Камераро ба QR-коди дӯст нигоҳ доред|Наведите камеру на QR-код друга|Point the camera at a friend’s QR code|دوربین را روی کد QR دوست بگیرید
+Камера кушода нашуд: |Камера не открылась: |Camera failed: |دوربین باز نشد: 
+Сканер бор нашуд.|Сканер не загрузился.|Scanner failed to load.|اسکنر بار نشد.
+Ин QR-коди Tajgram нест.|Это не QR-код Tajgram.|Not a Tajgram QR code.|این کد QR تاجگرام نیست.
+Ҳоло касе надидааст.|Пока никто не видел.|No views yet.|هنوز کسی ندیده است.
 Паёмҳои пештара|Предыдущие сообщения|Earlier messages|پیام‌های قبلی
 Парол камаш 8 аломат бошад: ҳарф ва рақам.|Пароль: минимум 8 символов, буквы и цифры.|Password: at least 8 characters, letters and numbers.|رمز: حداقل ۸ نویسه، حرف و رقم.`;
 const COL=['ru','en','fa'].indexOf(LANG)+1,MAP=new Map(),PRE=[];
@@ -947,14 +955,26 @@ const item=(icon,name,fn,ring)=>{const b=document.createElement('button'),t=docu
 item(dot('+'),'Ҳикоя',addStory);if(by.has(me.id))item(ava(me),'Ҳикояи ман',()=>showStories(me,by.get(me.id)),true);(pr.data||[]).forEach(u=>item(ava(u),u.name||'@'+u.username,()=>showStories(u,by.get(u.id)),true))}
 async function postStory(row){const r=await db.from('stories').insert(row);if(r.error)return say('Ҳикоя нарафт: '+r.error.message);say('');storyStrip()}
 function addStory(){popup([['Расм',()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;say('Фиристода мешавад…');try{const path=`${me.id}/${Date.now()}.jpg`,up=await db.storage.from('stories').upload(path,await shrink(f),{contentType:'image/jpeg'});if(up.error)throw up.error;const text=(prompt(tr('Навиштаҷот (ихтиёрӣ)'))||'').trim().slice(0,500);await postStory({image:path,text:text||null})}catch(x){say('Ҳикоя нарафт: '+x.message)}};i.click()}],['Матн',()=>{const text=(prompt(tr('Матни ҳикоя'))||'').trim().slice(0,500);if(text)postStory({text})}]])}
+async function scanQR(){const o=overlay('full story'),v=document.createElement('video'),info=document.createElement('p'),c=document.createElement('canvas');let stream=null;
+v.muted=true;v.playsInline=true;info.textContent='Камераро ба QR-коди дӯст нигоҳ доред';o.append(trash('✕',()=>o.remove()),v,info);const stop=()=>stream?.getTracks().forEach(t=>t.stop());
+new MutationObserver((_,w)=>{if(!o.isConnected){stop();w.disconnect()}}).observe(document.body,{childList:true});
+try{if(!window.jsQR)await new Promise((ok,no)=>{const j=document.createElement('script');j.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';j.onload=ok;j.onerror=()=>no(new Error(tr('Сканер бор нашуд.')));document.head.append(j)});
+stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});if(!o.isConnected)return stop();v.srcObject=stream;await v.play()}catch(x){stop();info.textContent=tr('Камера кушода нашуд: ')+x.message;return}
+const tick=async()=>{if(!o.isConnected)return stop();if(v.videoWidth){const k=Math.min(1,640/v.videoWidth);c.width=v.videoWidth*k;c.height=v.videoHeight*k;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(v,0,0,c.width,c.height);const hit=jsQR(g.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+if(hit&&hit.data){let name='';try{const l=new URL(hit.data);if(l.origin===location.origin&&l.pathname===location.pathname)name=l.searchParams.get('u')||''}catch(x){}
+if(/^[a-z0-9_]{3,20}$/i.test(name)){const r=await db.from('profiles').select().eq('username',name).maybeSingle();if(!o.isConnected)return stop();if(r.data){stop();o.remove();return chat(r.data)}info.textContent=tr('Корбар ёфт нашуд.')}else info.textContent=tr('Ин QR-коди Tajgram нест.')}}
+setTimeout(tick,250)};tick()}
+async function storyViews(id){const r=await db.from('story_views').select('user_id').eq('story_id',id).order('at');if(r.error)return say(r.error.message);const ids=r.data.map(x=>x.user_id),pr=ids.length?await db.from('profiles').select().in('id',ids):{data:[]};
+popup(ids.length?(pr.data||[]).map(u=>[u.name||'@'+u.username,()=>{}]):[['Ҳоло касе надидааст.',()=>{}]])}
 function showStories(u,items){let n=0;const o=overlay('full story');
 const draw=async()=>{const x=items[n];o.textContent='';const head=document.createElement('b');head.textContent=(u.name||'@'+u.username)+' · '+when(x.created_at)+' · '+(n+1)+'/'+items.length;o.append(head,trash('✕',()=>o.remove()));
 if(x.image){const r=await db.storage.from('stories').createSignedUrl(x.image,3600);if(!o.isConnected||items[n]!==x)return;const im=document.createElement('img');im.src=r.data?.signedUrl||'';im.alt='';o.append(im)}
 if(x.text){const t=document.createElement('p');t.dir='auto';t.textContent=x.text;o.append(t)}
-if(u.id===me.id){const del=trash('🗑',async()=>{if(!confirm('Ҳикоя нест шавад?'))return;const d=await db.from('stories').delete().eq('id',x.id);if(d.error)return say(d.error.message);if(x.image)await db.storage.from('stories').remove([x.image]);o.remove();storyStrip()});del.className='sdel';o.append(del)}};
+if(u.id!==me.id)db.from('story_views').upsert({story_id:x.id},{onConflict:'story_id,user_id',ignoreDuplicates:true}).then(()=>{});
+if(u.id===me.id){const eye=trash('👁',()=>storyViews(x.id));eye.className='seye';o.append(eye);db.from('story_views').select('user_id').eq('story_id',x.id).then(r=>{if(!r.error)eye.textContent='👁 '+r.data.length});const del=trash('🗑',async()=>{if(!confirm('Ҳикоя нест шавад?'))return;const d=await db.from('stories').delete().eq('id',x.id);if(d.error)return say(d.error.message);if(x.image)await db.storage.from('stories').remove([x.image]);o.remove();storyStrip()});del.className='sdel';o.append(del)}};
 o.onclick=e=>{if(e.target.closest('button'))return;if(++n>=items.length)return o.remove();draw()};draw()}
 function myQR(){const o=overlay('full'),box=document.createElement('div'),code=document.createElement('div'),name=document.createElement('b'),link=location.origin+location.pathname+'?u='+encodeURIComponent(me.username);box.id='qrbox';name.textContent='@'+me.username;
-box.append(name,code,trash('Фиристодани силка',()=>navigator.share?navigator.share({url:link}).catch(()=>{}):copyText(link)),trash('✕',()=>o.remove()));o.append(box);
+box.append(name,code,trash('📷 Сканер кардан',()=>{o.remove();scanQR()}),trash('Фиристодани силка',()=>navigator.share?navigator.share({url:link}).catch(()=>{}):copyText(link)),trash('✕',()=>o.remove()));o.append(box);
 const draw=()=>new QRCode(code,{text:link,width:220,height:220});if(window.QRCode)return draw();const js=document.createElement('script');js.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';const fail=()=>code.textContent=tr('QR бор нашуд. Силкаро фиристед.');js.onload=()=>window.QRCode?draw():fail();js.onerror=fail;document.head.append(js)}
 try{const inv=new URLSearchParams(location.search).get('u');if(inv&&/^[a-z0-9_]{3,20}$/i.test(inv)){sessionStorage.setItem('invite',inv);history.replaceState(null,'',location.pathname+location.hash)}}catch(x){}
 async function openInvite(){let inv;try{inv=sessionStorage.getItem('invite');sessionStorage.removeItem('invite')}catch(x){}if(!inv||inv===me.username)return;const r=await db.from('profiles').select().eq('username',inv).maybeSingle();if(r.data)chat(r.data);else say('Корбар ёфт нашуд.')}
