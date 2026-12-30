@@ -406,7 +406,7 @@ const {error}=await db.from('profiles').insert({id,username:$('#u').value});if(!
 if(error.code==='23505'){const r=await db.from('profiles').select('id').eq('id',id).maybeSingle();if(r.data)return start(id)}
 k.disabled=false;say(error.code==='23505'?'Ин ном банд аст.':'Хато: '+error.message)}}
 function nav(active){const n=document.createElement('nav');[['Чатҳо','<path d="M21 11a8 8 0 0 1-12 7l-6 2 2-5A8 8 0 1 1 21 11z"/>',list],['Зангҳо','<path d="M5 3h4l2 5-3 2a11 11 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2C10 21 3 14 3 5a2 2 0 0 1 2-2z"/>',calls],['Гурӯҳҳо','<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M18 15a6 6 0 0 1 4 6"/>',groups],['Танзимот','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',settings]].forEach(([t,p,fn])=>{const b=document.createElement('button'),s=document.createElement('span');b.innerHTML=svg(p);s.textContent=t;b.append(s);if(t===active)b.className='act';b.onclick=fn;n.append(b)});return n}
-function page(title,active){peer=null;A.innerHTML='<header class="top-bar"><img src="icon-192.png" alt=""><b></b></header><div id="body" class="body"></div><p class="muted pad" id="err"></p>';$('header b').textContent=title;A.append(nav(active));return $('#body')}
+function page(title,active){peer=null;A.dataset.page=title;A.innerHTML='<header class="top-bar"><img src="icon-192.png" alt=""><b></b></header><div id="body" class="body"></div><p class="muted pad" id="err"></p>';$('header b').textContent=title;A.append(nav(active));return $('#body')}
 function list(){page('Tajgram','Чатҳо');const av=ava(me);av.onclick=profile;$('header').append(av);
 const s=document.createElement('div');s.className='search';s.innerHTML='<input id="q" placeholder="Ҷустуҷӯ…" autocapitalize="none">';$('#body').before(s);$('#body').id='list';$('#q').oninput=find;find()}
 function row(icon,title,sub,fn){const b=document.createElement('button'),box=document.createElement('div'),t=document.createElement('b'),s=document.createElement('small');b.className='user';t.textContent=title;s.textContent=sub;s.className='last';box.append(t,s);b.append(icon,box);b.onclick=fn;return b}
@@ -893,6 +893,22 @@ function callListen(){db.channel('calls').on('postgres_changes',{event:'INSERT',
 window.addEventListener('pagehide',()=>hangup(true));
 function listen(){db.removeAllChannels().then(()=>presence()||callListen()||groupListen()||reactListen()||secretInit()&&false||extraListen()||db.channel('msg').on('postgres_changes',{event:'*',schema:'public',table:'messages'},refresh).subscribe(s=>{if(s==='SUBSCRIBED')refresh()}))}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){refresh();blockCheck();if(gid&&!peer)groupLoad()}});
+function backAction(){const one=q=>document.querySelector(q),top=q=>[...document.querySelectorAll(q)].pop(),tap=e=>e&&(()=>e.click());
+if(one('.lock'))return null;
+if(one('#call:not(.min)'))return tap(one('#call .mini'))||(()=>{});
+const layer=top('.cover')||top('.full');if(layer)return ()=>layer.remove();
+const x=tap(one('.sec .shead button'))||tap(one('#selbar button'))||tap(one('#find>div button'));if(x)return x;
+const menu=one('#menu:not([hidden])')||one('#langs:not([hidden])');if(menu)return ()=>menu.hidden=true;
+const sheet=one('#sheet');if(sheet)return ()=>sheet.remove();
+if(one('#stage'))return ()=>{pending=[];drawStage()};
+const back=one('#back')||[...document.querySelectorAll('#body>button.user,#list>button.user')].find(b=>b.firstElementChild?.textContent==='‹');if(back)return tap(back);
+const q=one('#q');if(q?.value)return ()=>{q.value='';find()};
+if(!one('#app nav'))return null;
+return {'Забон':settings,'Акси замина':settings,'Гурӯҳи нав':groups,'Зангҳо':list,'Гурӯҳҳо':list,'Танзимот':list}[A.dataset.page]||null}
+let skipPop=false;
+function syncBack(){const need=!!backAction(),has=!!history.state?.tj;if(need&&!has)history.pushState({tj:1},'');else if(!need&&has&&!skipPop){skipPop=true;history.back()}}
+for(const type of ['click','pointerup','input'])document.addEventListener(type,()=>setTimeout(syncBack,type==='pointerup'?600:50),true);
+addEventListener('popstate',()=>{if(skipPop){skipPop=false;return}const f=backAction();if(f){f();setTimeout(syncBack,50)}});
 db.auth.getSession().then(({data})=>{if(data.session)return /type=recovery/.test(hashAtStart)?newPassword(data.session.user.id):start(data.session.user.id);auth();if(/error_code=/.test(hashAtStart))say('Пайванд кӯҳна шудааст ё аллакай истифода шудааст. Аз нав дархост кунед.')});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
