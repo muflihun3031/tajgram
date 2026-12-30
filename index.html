@@ -110,6 +110,7 @@ html.dark form.send textarea{background:#1c2a3b;color:#e6edf7}html.fs-s #t{font-
 #log>.m{touch-action:pan-y pinch-zoom}#stories{display:flex;gap:10px;overflow-x:auto;padding:4px 10px;flex:none}#stories button{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:2px;color:inherit;width:68px;flex:none}#stories small{font-size:11px;max-width:68px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#stories .ring>:first-child{outline:3px solid #0757ee;outline-offset:1px}.full.story{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;color:#fff;padding:60px 12px}.story>b{position:absolute;top:18px;left:14px}.story img{max-width:100%;max-height:75%;object-fit:contain}.story p{font-size:22px;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}.story .sdel{position:absolute;bottom:16px}#qrbox{margin:auto;background:#fff;color:#000;padding:20px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:14px}
 #qrbtn{margin-left:auto;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:14px;background:#0757ee;display:flex;align-items:center;justify-content:center}#qrbtn svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .story video{max-width:100%;max-height:70%;border-radius:16px}.story .seye{position:absolute;bottom:16px;left:16px}
+#qrrow{display:flex;gap:10px;justify-content:space-between;align-self:stretch}#qrrow button{flex:1 1 auto;min-width:0;padding-left:6px;padding-right:6px;font-size:14px;white-space:nowrap}#qrbox{width:min(340px,92vw);box-sizing:border-box}#qrbox #qrrow{margin-bottom:28px}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <link rel="preconnect" href="https://gxyiiahthhsxjdtpueid.supabase.co" crossorigin>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -390,6 +391,7 @@ QR бор нашуд. Силкаро фиристед.|QR не загрузил�
 Сканер бор нашуд.|Сканер не загрузился.|Scanner failed to load.|اسکنر بار نشد.
 Ин QR-коди Tajgram нест.|Это не QR-код Tajgram.|Not a Tajgram QR code.|این کد QR تاجگرام نیست.
 Ҳоло касе надидааст.|Пока никто не видел.|No views yet.|هنوز کسی ندیده است.
+Мубодила|Поделиться|Share|اشتراک
 Паёмҳои пештара|Предыдущие сообщения|Earlier messages|پیام‌های قبلی
 Парол камаш 8 аломат бошад: ҳарф ва рақам.|Пароль: минимум 8 символов, буквы и цифры.|Password: at least 8 characters, letters and numbers.|رمز: حداقل ۸ نویسه، حرف و رقم.`;
 const COL=['ru','en','fa'].indexOf(LANG)+1,MAP=new Map(),PRE=[];
@@ -974,7 +976,8 @@ if(u.id!==me.id)db.from('story_views').upsert({story_id:x.id},{onConflict:'story
 if(u.id===me.id){const eye=trash('👁',()=>storyViews(x.id));eye.className='seye';o.append(eye);db.from('story_views').select('user_id').eq('story_id',x.id).then(r=>{if(!r.error)eye.textContent='👁 '+r.data.length});const del=trash('🗑',async()=>{if(!confirm('Ҳикоя нест шавад?'))return;const d=await db.from('stories').delete().eq('id',x.id);if(d.error)return say(d.error.message);if(x.image)await db.storage.from('stories').remove([x.image]);o.remove();storyStrip()});del.className='sdel';o.append(del)}};
 o.onclick=e=>{if(e.target.closest('button'))return;if(++n>=items.length)return o.remove();draw()};draw()}
 function myQR(){const o=overlay('full'),box=document.createElement('div'),code=document.createElement('div'),name=document.createElement('b'),link=location.origin+location.pathname+'?u='+encodeURIComponent(me.username);box.id='qrbox';name.textContent='@'+me.username;
-box.append(name,code,trash('📷 Сканер кардан',()=>{o.remove();scanQR()}),trash('Фиристодани силка',()=>navigator.share?navigator.share({url:link}).catch(()=>{}):copyText(link)),trash('✕',()=>o.remove()));o.append(box);
+const row=document.createElement('div');row.id='qrrow';row.append(trash('Мубодила',()=>navigator.share?navigator.share({url:link}).catch(()=>{}):copyText(link)),trash('📷 Сканер кардан',()=>{o.remove();scanQR()}));
+box.append(row,name,code,trash('✕',()=>o.remove()));o.append(box);
 const draw=()=>new QRCode(code,{text:link,width:220,height:220});if(window.QRCode)return draw();const js=document.createElement('script');js.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';const fail=()=>code.textContent=tr('QR бор нашуд. Силкаро фиристед.');js.onload=()=>window.QRCode?draw():fail();js.onerror=fail;document.head.append(js)}
 try{const inv=new URLSearchParams(location.search).get('u');if(inv&&/^[a-z0-9_]{3,20}$/i.test(inv)){sessionStorage.setItem('invite',inv);history.replaceState(null,'',location.pathname+location.hash)}}catch(x){}
 async function openInvite(){let inv;try{inv=sessionStorage.getItem('invite');sessionStorage.removeItem('invite')}catch(x){}if(!inv||inv===me.username)return;const r=await db.from('profiles').select().eq('username',inv).maybeSingle();if(r.data)chat(r.data);else say('Корбар ёфт нашуд.')}
