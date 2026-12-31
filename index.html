@@ -124,6 +124,7 @@ html.dark form.send textarea{background:#1c2a3b;color:#e6edf7}html.fs-s #t{font-
 .sview>img,.sview>video{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;object-fit:contain}
 .sview>b,.sview>button{z-index:1;text-shadow:0 1px 4px #000}.sview>b{right:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sview>.sx{position:absolute;top:10px;right:8px;width:44px;height:44px;padding:0;border-radius:50%;background:#0008}
 .sview.hasm>p,.sview.hasm>audio{position:absolute;bottom:84px;left:12px;right:12px;margin:0;z-index:1}.sview.hasm>audio{width:calc(100% - 24px)}.sview.hasm>p{font-size:18px;background:#0008;border-radius:12px;padding:8px;max-height:30%;overflow:auto}.sview.hasm>p:has(~audio){bottom:148px}
+#stories .busy{position:relative}#stories .busy>.ava{outline:none}#stories .busy::before{content:'';box-sizing:border-box;position:absolute;top:-2px;left:calc(50% - 27px);width:54px;height:54px;border-radius:50%;border:3px solid #0757ee33;border-top-color:#0757ee;animation:spin .8s linear infinite}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <link rel="preconnect" href="https://gxyiiahthhsxjdtpueid.supabase.co" crossorigin>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -134,7 +135,8 @@ if(DARK)setDark(true);
 const LANG=(()=>{try{return localStorage.getItem('lang')||'tg'}catch(x){return 'tg'}})();
 const LANGS=[['tg','Тоҷикӣ'],['ru','Русский'],['en','English'],['fa','فارسی']];
 const setLang=l=>{try{localStorage.setItem('lang',l)}catch(x){}location.reload()};
-const DICT=`Қисми лозимаро интихоб кунед (1 дақиқа)|Выберите нужную часть (1 минута)|Choose the part you want (1 minute)|بخش دلخواه را انتخاب کنید (۱ دقیقه)
+const DICT=`Аз нав кӯшиш кунем?|Повторить?|Try again?|دوباره امتحان شود؟
+Қисми лозимаро интихоб кунед (1 дақиқа)|Выберите нужную часть (1 минута)|Choose the part you want (1 minute)|بخش دلخواه را انتخاب کنید (۱ دقیقه)
 Тайёр|Готово|Done|تمام
 Интихоб аз галерея|Выбрать из галереи|Choose from gallery|انتخاب از گالری
 Ҳикоя гузоштан|Добавить историю|Add story|افزودن استوری
@@ -971,14 +973,15 @@ let skipPop=false;
 function syncBack(){const need=!!backAction(),has=!!history.state?.tj;if(need&&!has)history.pushState({tj:1},'');else if(!need&&has&&!skipPop){skipPop=true;history.back()}}
 for(const type of ['click','pointerup','input'])document.addEventListener(type,()=>setTimeout(syncBack,type==='pointerup'?600:50),true);
 addEventListener('popstate',()=>{if(skipPop){skipPop=false;return}const f=backAction();if(f){f();setTimeout(syncBack,50)}});
-let storyCleaned=false;
+let storyCleaned=false,storySending=0;
+function sendStory(task){storySending++;storyStrip();let failed=null;task().catch(x=>failed=x).finally(()=>{storySending--;storyStrip();if(failed&&confirm(tr('Ҳикоя нарафт: ')+failed.message+'\n'+tr('Аз нав кӯшиш кунем?')))sendStory(task)})}
 const dayAgo=()=>new Date(Date.now()-864e5).toISOString();
 async function storyStrip(){const box=$('#stories');if(!box)return;
 if(!storyCleaned){storyCleaned=true;const old=await db.from('stories').delete().eq('user_id',me.id).lt('created_at',dayAgo()).select();const f=(old.data||[]).flatMap(x=>[x.image,x.music]).filter(Boolean);if(f.length)await db.storage.from('stories').remove(f)}
 const r=await db.from('stories').select().gt('created_at',dayAgo()).order('created_at');if(!box.isConnected)return;const by=new Map();(r.data||[]).forEach(x=>{if(!by.has(x.user_id))by.set(x.user_id,[]);by.get(x.user_id).push(x)});
 const ids=[...by.keys()].filter(i=>i!==me.id),pr=ids.length?await db.from('profiles').select().in('id',ids):{data:[]};if(!box.isConnected)return;box.textContent='';
 const item=(icon,name,fn,ring)=>{const b=document.createElement('button'),t=document.createElement('small');t.textContent=name;b.className=ring?'ring':'';b.append(icon,t);b.onclick=fn;box.append(b)};
-item(dot('+'),'Ҳикоя',addStory);if(by.has(me.id))item(ava(me),'Ҳикояи ман',()=>showStories(me,by.get(me.id)),true);(pr.data||[]).forEach(u=>item(ava(u),u.name||'@'+u.username,()=>showStories(u,by.get(u.id)),true))}
+item(dot('+'),'Ҳикоя',addStory);if(by.has(me.id)||storySending){item(ava(me),storySending?'Фиристода мешавад…':'Ҳикояи ман',()=>{if(by.has(me.id))showStories(me,by.get(me.id))},true);if(storySending)box.lastChild.classList.add('busy')}(pr.data||[]).forEach(u=>item(ava(u),u.name||'@'+u.username,()=>showStories(u,by.get(u.id)),true))}
 function addStory(){const o=overlay('full sadd'),head=document.createElement('div'),tiles=document.createElement('div'),chip=document.createElement('div'),grid=document.createElement('div'),send=trash('Фиристодан',()=>publish());
 let picked=[],music=null,busy=false;head.className='sahead';tiles.className='satiles';chip.className='sachip';grid.className='sagrid';send.className='sasend';send.hidden=true;
 const title=document.createElement('b');title.textContent='Ҳикоя гузоштан';
@@ -989,13 +992,13 @@ const tile=(icon,name,color,fn)=>{const b=trash('',fn),i=document.createElement(
 const draw=()=>{grid.querySelectorAll('.saitem').forEach(n=>n.remove());picked.forEach(p=>{const b=trash('',()=>{p.on=!p.on;draw()}),m=document.createElement(p.video?'video':'img'),mark=document.createElement('i');b.className='saitem'+(p.on?' on':'');m.src=p.url+(p.video?'#t='+(p.start||0.1):'');if(p.video){m.muted=true;m.preload='metadata';m.playsInline=true}else m.alt='';mark.textContent=p.on?'✓':'';b.append(m,mark);if(p.video){const d=document.createElement('small'),n=Math.round(p.sec);d.textContent='🎬 '+(n>=61?mmss(p.start)+'–'+mmss(p.start+60):mmss(n));b.append(d)}grid.append(b)});send.hidden=!picked.some(p=>p.on)};
 const add=async files=>{say('');for(const f of files.slice(0,10)){const video=f.type.startsWith('video/'),url=URL.createObjectURL(f);let sec=0,bad='';
 if(video){if(f.size>52428800)bad='Видео аз 50 МБ калон аст.';else{sec=await new Promise(ok=>{const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>ok(v.duration);v.onerror=()=>ok(-1);v.src=url});if(sec<0)bad='Ин видео кушода намешавад.';if(!isFinite(sec))sec=0}}
-if(bad){URL.revokeObjectURL(url);alert(tr(bad));continue}let start=0;if(video&&sec>=61&&files.length===1&&!picked.length){await trimSheet(url,true,sec,async st=>{await post({text:null},{f,video:true,start:st});close();say('');storyStrip()});URL.revokeObjectURL(url);return}
+if(bad){URL.revokeObjectURL(url);alert(tr(bad));continue}let start=0;if(video&&sec>=61&&files.length===1&&!picked.length){const st=await trimSheet(url,true,sec);URL.revokeObjectURL(url);if(st!==null)run([[{text:null},{f,video:true,start:st}]]);return}
 if(video&&sec>=61){start=await trimSheet(url,true,sec);if(start===null){URL.revokeObjectURL(url);continue}}picked.push({f,url,video,sec,start,on:true})}draw()};
 const up=async(blob,ext,type)=>{const path=`${me.id}/${Date.now()}-${Math.random().toString(36).slice(2,7)}${ext[0]==='_'?'':'.'}${ext}`,r=await db.storage.from('stories').upload(path,blob,{contentType:type,cacheControl:'31536000'});if(r.error)throw r.error;return path};
 const ext=(f,d)=>(f.name.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||d;
 const post=async(row,item)=>{const done=[];try{if(item){row.image=item.video?await up(item.f,(item.start?'_s'+item.start+'.':'')+ext(item.f,'mp4'),item.f.type||'video/mp4'):await up(await shrink(item.f),'jpg','image/jpeg');done.push(row.image)}
 if(music){row.music=await up(music.f,(music.start?'_s'+music.start+'.':'')+ext(music.f,'mp3'),music.f.type||'audio/mpeg');done.push(row.music)}const r=await db.from('stories').insert(row);if(r.error)throw r.error}catch(x){if(done.length)await db.storage.from('stories').remove(done);throw x}};
-const run=async jobs=>{if(busy)return;busy=true;send.disabled=true;send.textContent='Фиристода мешавад…';try{for(const [row,item] of jobs){await post(row,item);if(item){picked=picked.filter(p=>p!==item);URL.revokeObjectURL(item.url);draw()}}close();say('');storyStrip()}catch(x){alert(tr('Ҳикоя нарафт: ')+x.message)}busy=false;send.disabled=false;send.textContent='Фиристодан'};
+const run=jobs=>{if(busy)return;busy=true;close();say('');sendStory(async()=>{while(jobs.length){await post(...jobs[0]);jobs.shift()}})};
 const publish=()=>{const list=picked.filter(p=>p.on);if(!list.length)return;const text=list.length===1?(prompt(tr('Навиштаҷот (ихтиёрӣ)'))||'').trim().slice(0,500):'';run(list.map(p=>[{text:text||null},p]))};
 tile('📷','Камера','#1e90ff',()=>sheet([['Расм',()=>file('image/*','environment',false,add)],['Видео',()=>file('video/*','environment',false,add)]]));
 tile('🅰','Матн','#f59e0b',()=>{const text=(prompt(tr('Матни ҳикоя'))||'').trim().slice(0,500);if(text)run([[{text},null]])});
