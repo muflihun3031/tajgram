@@ -128,6 +128,8 @@ html.dark form.send textarea{background:#1c2a3b;color:#e6edf7}html.fs-s #t{font-
 .auth .pw{position:relative;display:flex}.auth .pw input{flex:1;min-width:0;padding-right:56px}.auth .pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:48px;height:44px;min-height:0;margin:0;padding:0;background:none;color:inherit;box-shadow:none;font-size:20px}
 #call video#self.pip,#call video#remote.pip{position:absolute;inset:auto;top:calc(92px + env(safe-area-inset-top,0px));right:16px;width:110px;height:160px;object-fit:cover;border-radius:12px;z-index:2;touch-action:none}
 #call video#self.big,#call video#remote.big{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0;z-index:-1}
+#call h2{font-size:18px;font-weight:400}#call p#cs{top:calc(44px + env(safe-area-inset-top,0px));font-size:13px;font-weight:300}#call .ctl button{font-size:11px;font-weight:300}
+#call.bare:not(.min) h2,#call.bare:not(.min) p#cs,#call.bare:not(.min) div.ctl,#call.bare:not(.min) button.mini,#call.bare:not(.min) div#routes{display:none}
 #call.min video#remote.pip{inset:0;width:100%;height:100%;border-radius:0;z-index:-1;translate:none!important}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <link rel="preconnect" href="https://gxyiiahthhsxjdtpueid.supabase.co" crossorigin>
@@ -1064,4 +1066,6 @@ document.addEventListener('pointerdown',e=>{const v=e.target.closest?.('#call:no
 document.addEventListener('pointermove',e=>{if(!pip||e.pointerId!==pip.id)return;const dx=e.clientX-pip.sx,dy=e.clientY-pip.sy;if(Math.hypot(dx,dy)>8)pip.moved=true;if(!pip.moved)return;const r=pip.r,lim=(n,a,b)=>Math.max(a,Math.min(b,n));pip.v.style.translate=`${pip.x+lim(dx,8-r.left,innerWidth-8-r.right)}px ${pip.y+lim(dy,8-r.top,Math.max(0,innerHeight-150-r.bottom))}px`});
 document.addEventListener('pointerup',e=>{if(!pip||e.pointerId!==pip.id)return;const {v,moved}=pip;pip=null;if(moved)return;const o=document.getElementById(v.id==='self'?'remote':'self');if(!o)return;o.style.translate=v.style.translate;v.style.translate='';v.classList.replace('pip','big');o.classList.replace('big','pip')});
 document.addEventListener('pointercancel',()=>pip=null);
+let pipTouched=0;document.addEventListener('pointerdown',e=>{if(e.target.closest?.('#call video.pip'))pipTouched=Date.now()},true);
+document.addEventListener('click',e=>{const box=document.getElementById('call');if(!box||box.classList.contains('min')||!box.querySelector('video'))return;if(e.target!==box&&!e.target.matches('#call video.big'))return;if(Date.now()-pipTouched<800)return;box.classList.toggle('bare')},true);
 </script></body></html>
