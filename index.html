@@ -126,6 +126,9 @@ html.dark form.send textarea{background:#1c2a3b;color:#e6edf7}html.fs-s #t{font-
 .sview.hasm>p,.sview.hasm>audio{position:absolute;bottom:84px;left:12px;right:12px;margin:0;z-index:1}.sview.hasm>audio{width:calc(100% - 24px)}.sview.hasm>p{font-size:18px;background:#0008;border-radius:12px;padding:8px;max-height:30%;overflow:auto}.sview.hasm>p:has(~audio){bottom:148px}
 #stories .busy{position:relative}#stories .busy>.ava{outline:none}#stories .busy::before{content:'';box-sizing:border-box;position:absolute;top:-2px;left:calc(50% - 27px);width:54px;height:54px;border-radius:50%;border:3px solid #0757ee33;border-top-color:#0757ee;animation:spin .8s linear infinite}
 .auth .pw{position:relative;display:flex}.auth .pw input{flex:1;min-width:0;padding-right:56px}.auth .pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:48px;height:44px;min-height:0;margin:0;padding:0;background:none;color:inherit;box-shadow:none;font-size:20px}
+#call video#self.pip,#call video#remote.pip{position:absolute;inset:auto;top:calc(92px + env(safe-area-inset-top,0px));right:16px;width:110px;height:160px;object-fit:cover;border-radius:12px;z-index:2;touch-action:none}
+#call video#self.big,#call video#remote.big{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0;z-index:-1}
+#call.min video#remote.pip{inset:0;width:100%;height:100%;border-radius:0;z-index:-1;translate:none!important}
 </style></head><body><div id="app"><p class="auth">Бор шуда истодааст…</p></div>
 <link rel="preconnect" href="https://gxyiiahthhsxjdtpueid.supabase.co" crossorigin>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -934,7 +937,7 @@ async function connect(c){const stream=await navigator.mediaDevices.getUserMedia
 if(call!==c){stream.getTracks().forEach(t=>t.stop());return}c.stream=stream;
 const iceServers=await iceList();if(call!==c)return;
 const pc=c.pc=new RTCPeerConnection({iceServers});stream.getTracks().forEach(t=>pc.addTrack(t,stream));
-const show=(id,src)=>{const box=document.getElementById('call');if(!box)return;let v=document.getElementById(id);if(!v){v=document.createElement(c.video?'video':'audio');v.id=id;v.autoplay=true;v.playsInline=true;v.muted=id==='self';box.append(v)}if(v.srcObject!==src)v.srcObject=src};
+const show=(id,src)=>{const box=document.getElementById('call');if(!box)return;let v=document.getElementById(id);if(!v){v=document.createElement(c.video?'video':'audio');v.id=id;v.autoplay=true;v.playsInline=true;v.muted=id==='self';if(c.video)v.className=id==='self'?'pip':'big';box.append(v)}if(v.srcObject!==src)v.srcObject=src};
 if(c.video)show('self',stream);pc.ontrack=e=>show('remote',e.streams[0]);controls(c);
 pc.onconnectionstatechange=()=>{if(call!==c)return;if(pc.connectionState==='connected'){c.t0=c.t0||Date.now();sharpen(pc);clearTimeout(c.timer);callStatus(clock(c));clearInterval(c.tick);c.tick=setInterval(()=>call===c?callStatus(clock(c)):clearInterval(c.tick),1000)}if(pc.connectionState==='failed')hangup(true,'Занг пайваст нашуд.')};return pc}
 const gathered=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();setTimeout(ok,5000);pc.addEventListener('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&ok())});
@@ -1056,4 +1059,9 @@ document.addEventListener('touchend',swipeEnd);document.addEventListener('touchc
 db.auth.getSession().then(({data})=>{if(data.session)return /type=recovery/.test(hashAtStart)?newPassword(data.session.user.id):start(data.session.user.id);auth();if(/error_code=/.test(hashAtStart))say('Пайванд кӯҳна шудааст ё аллакай истифода шудааст. Аз нав дархост кунед.')});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 new MutationObserver(()=>document.querySelectorAll('.auth input[type=password]:not([data-eye])').forEach(i=>{i.dataset.eye=1;const w=document.createElement('div'),b=document.createElement('button');w.className='pw';b.type='button';const icon=hidden=>b.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(hidden?'<path d="M4 4l16 16"/>':'')+'</svg>';icon(true);b.setAttribute('aria-label','👁');b.onclick=()=>{const show=i.type==='password';i.type=show?'text':'password';icon(!show)};i.replaceWith(w);w.append(i,b)})).observe(document.body,{childList:true,subtree:true});
+let pip=null;
+document.addEventListener('pointerdown',e=>{const v=e.target.closest?.('#call:not(.min) video.pip');if(!v)return;e.preventDefault();v.setPointerCapture(e.pointerId);const [x=0,y=0]=(v.style.translate||'').split(' ').map(parseFloat);pip={v,id:e.pointerId,sx:e.clientX,sy:e.clientY,x,y:y||0,r:v.getBoundingClientRect(),moved:false}});
+document.addEventListener('pointermove',e=>{if(!pip||e.pointerId!==pip.id)return;const dx=e.clientX-pip.sx,dy=e.clientY-pip.sy;if(Math.hypot(dx,dy)>8)pip.moved=true;if(!pip.moved)return;const r=pip.r,lim=(n,a,b)=>Math.max(a,Math.min(b,n));pip.v.style.translate=`${pip.x+lim(dx,8-r.left,innerWidth-8-r.right)}px ${pip.y+lim(dy,8-r.top,Math.max(0,innerHeight-150-r.bottom))}px`});
+document.addEventListener('pointerup',e=>{if(!pip||e.pointerId!==pip.id)return;const {v,moved}=pip;pip=null;if(moved)return;const o=document.getElementById(v.id==='self'?'remote':'self');if(!o)return;o.style.translate=v.style.translate;v.style.translate='';v.classList.replace('pip','big');o.classList.replace('big','pip')});
+document.addEventListener('pointercancel',()=>pip=null);
 </script></body></html>
