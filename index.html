@@ -925,9 +925,8 @@ const toggle=(kind,off,on)=>(b,t)=>{const x=track(kind);x.enabled=!x.enabled;b.c
 if(c.video){let face='user';row.append(ctl('flip','Гардонидан',async()=>{face=face==='user'?'environment':'user';try{await swapTrack(c,'video',{facingMode:face,...HD});document.getElementById('self')?.classList.toggle('back',face!=='user')}catch(x){callStatus('Камера иваз нашуд: '+x.message)}}),
 ctl('video','Видео хомӯш',toggle('video','Видео фаъол','Видео хомӯш')))}
 row.append(ctl('mic','Овоз хомӯш',toggle('audio','Овоз фаъол','Овоз хомӯш')),ctl('sound','Наушник',()=>routes(c)),ctl('end','Қатъ',()=>hangup(true),'end'))}
-const TURN_API='https://tajgram.metered.live/api/v1/turn/credentials?apiKey=81fb52e650b3703f367297efdbcb201a8826';
-async function iceList(){const list=[{urls:'stun:stun.l.google.com:19302'}],stop=new AbortController(),t=setTimeout(()=>stop.abort(),4000);
-try{const r=await fetch(TURN_API,{signal:stop.signal}),d=r.ok&&await r.json();if(Array.isArray(d))list.push(...d)}catch(x){}clearTimeout(t);return list}
+async function iceList(){const list=[{urls:'stun:stun.l.google.com:19302'}];let t;
+try{const r=await Promise.race([db.functions.invoke('rapid-service'),new Promise(ok=>t=setTimeout(ok,6000,{}))]);if(Array.isArray(r.data))list.push(...r.data)}catch(x){}clearTimeout(t);return list}
 const HD={width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}};
 function sharpen(pc){pc.getSenders().filter(x=>x.track?.kind==='video').forEach(x=>{try{const q=x.getParameters();if(!q.encodings?.length)return;q.encodings[0].maxBitrate=1500000;x.setParameters(q).catch(()=>{})}catch(e){}})}
 async function connect(c){const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:c.video?{facingMode:'user',...HD}:false});
