@@ -901,9 +901,10 @@ let call=null;
 let ac=null,toneTimer=0,oscs=[];
 const audioOn=()=>{try{ac=ac||new AudioContext();ac.resume()}catch(x){}};
 document.addEventListener('pointerdown',audioOn);
-function stopTone(){clearInterval(toneTimer);oscs.forEach(o=>{try{o.stop()}catch(x){}});oscs=[];try{navigator.vibrate?.(0)}catch(x){}}
+let song=null;
+function stopTone(){song?.pause();song=null;clearInterval(toneTimer);oscs.forEach(o=>{try{o.stop()}catch(x){}});oscs=[];try{navigator.vibrate?.(0)}catch(x){}}
 function tone(incoming){stopTone();audioOn();const beep=(f,at,len)=>{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=incoming?0.3:0.12;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+at);o.stop(ac.currentTime+at+len);oscs.push(o)};
-const play=()=>{oscs=[];if(incoming){beep(880,0,.4);beep(1100,.5,.4);try{navigator.vibrate?.([400,200,400])}catch(x){}}else beep(425,0,1)};play();toneTimer=setInterval(play,incoming?2000:4000)}
+let music=false;const play=()=>{oscs=[];if(music){try{navigator.vibrate?.([400,200,400])}catch(x){}return}if(incoming){beep(880,0,.4);beep(1100,.5,.4);try{navigator.vibrate?.([400,200,400])}catch(x){}}else beep(425,0,1)};if(incoming){const a=song=new Audio('ring.mp3');a.loop=true;music=true;a.play().catch(()=>{if(song===a){music=false;play()}})}play();toneTimer=setInterval(play,incoming?2000:4000)}
 const sig=(to,kind,data)=>db.from('call_signals').insert({receiver:to,kind,data});
 function callBox(name,status,buttons){let b=document.getElementById('call');if(!b){b=document.createElement('div');b.id='call';document.body.append(b)}
 b.replaceChildren();const n=document.createElement('h2'),s=document.createElement('p'),row=document.createElement('div');n.textContent=name;s.id='cs';s.textContent=status;
@@ -947,7 +948,7 @@ async function startCall(u,video){if(call)return;const c=call={out:true,video,id
 callBox(u.name||'@'+u.username,isOnline(u.id)?'Занг меравад… Дӯст фаъол аст':'Занг меравад… Дӯст ҳоло фаъол нест',[red()]);tone(false);c.timer=setTimeout(()=>hangup(true,'Ҷавоб нашуд.'),45000);
 try{const pc=await connect(c);if(!pc)return;await pc.setLocalDescription(await pc.createOffer());await gathered(pc);if(call!==c)return;
 const r=await sig(u.id,'offer',{cid:c.cid,video:!!video,sdp:pc.localDescription});if(r.error){blockCheck();throw r.error}
-const m=await db.from('messages').insert({receiver:u.id,body:video?'📹 Видеозанг':'📞 Занги овозӣ'}).select('id').single();if(m.data){c.mid=m.data.id;push(m.data.id);logCall(c);load()}}catch(x){if(call===c)hangup(false,'Занг нашуд: '+x.message)}}
+const m=await db.from('messages').insert({receiver:u.id,body:video?'📹 Видеозанг':'📞 Занги овозӣ'}).select('id').single();if(m.data){c.mid=m.data.id;push(m.data.id);let n=0;const again=setInterval(()=>{if(call!==c||c.answered||c.t0||++n>6)return clearInterval(again);db.functions.invoke('clever-processor',{body:{id:m.data.id}})},6000);logCall(c);load()}}catch(x){if(call===c)hangup(false,'Занг нашуд: '+x.message)}}
 async function ring(row){const d=row.data;if(call){if(call.cid!==d.cid)sig(row.sender,'end',{cid:d.cid}).then(()=>{});return}
 const c=call={id:row.sender,cid:d.cid,video:d.video};c.timer=setTimeout(()=>hangup(false),45000);
 const {data:u}=await db.from('profiles').select().eq('id',row.sender).maybeSingle();if(call!==c)return;
