@@ -400,6 +400,10 @@ Email-и худро тасдиқ кунед.|Подтвердите свой ema
 Танҳо барои ман|Только для меня|Only for me|فقط برای من
 Паёмҳои ман барои ҳарду|Мои сообщения у обоих|My messages for both|پیام‌های من برای هر دو
 Ҳамаи паёмҳои фиристодаи шумо дар ин чат барои ҳарду тараф нест шаванд? Онҳоро баргардондан намешавад.|Удалить все отправленные вами сообщения в этом чате у обоих? Их нельзя будет вернуть.|Delete all messages you sent in this chat for both sides? This cannot be undone.|همه پیام‌هایی که فرستاده‌اید برای هر دو حذف شود؟ قابل بازگشت نیست.
+Танҳо барои ман нест кардан|Удалить только у меня|Delete only for me|حذف فقط برای من
+Паёмҳои ӯ барои ман|Сообщения собеседника только у меня|Their messages, only for me|پیام‌های او فقط برای من
+Ин паём танҳо барои шумо нест шавад?|Удалить это сообщение только у вас?|Delete this message only for you?|این پیام فقط برای شما حذف شود؟
+Ҳамаи паёмҳои ӯ дар ин чат танҳо барои шумо нест шаванд?|Удалить все сообщения собеседника в этом чате только у вас?|Delete all their messages in this chat only for you?|همه پیام‌های او در این گفتگو فقط برای شما حذف شود؟
 Паёмҳо нест мешаванд…|Сообщения удаляются…|Deleting messages…|در حال حذف پیام‌ها…
 Имрӯз|Сегодня|Today|امروز
 Дирӯз|Вчера|Yesterday|دیروز
@@ -475,7 +479,7 @@ function row(icon,title,sub,fn){const b=document.createElement('button'),box=doc
 function dot(ch){const s=document.createElement('span');s.className='ava';s.textContent=ch;return s}
 async function calls(){const L=page('Зангҳо','Зангҳо');const {data,error}=await db.from('messages').select().or('body.like.📞 Занги овозӣ*,body.like.📹 Видеозанг*').order('id',{ascending:false}).limit(50);
 if(!L.isConnected)return;if(error)return say('Хато: '+error.message);if(!data.length)return say('Ҳоло занг нест.');
-const other=m=>m.sender===me.id?m.receiver:m.sender;await loadCleared();if(!L.isConnected)return;data.splice(0,data.length,...data.filter(m=>fresh(m,'calls')&&fresh(m,'c:'+other(m))));if(!data.length)return say('Ҳоло занг нест.');
+const other=m=>m.sender===me.id?m.receiver:m.sender;await loadCleared();if(!L.isConnected)return;data.splice(0,data.length,...data.filter(m=>!gone(m)&&fresh(m,'calls')&&fresh(m,'c:'+other(m))));if(!data.length)return say('Ҳоло занг нест.');
 L.append(row(dot('🗑'),'Тоза кардани зангҳо','Танҳо барои шумо',()=>clearHistory('calls','Таърихи зангҳо тоза шавад? Танҳо барои шумо.',calls)));const r=await db.from('profiles').select().in('id',[...new Set(data.map(other))]);if(!L.isConnected)return;
 data.forEach(m=>{const u=r.data?.find(x=>x.id===other(m));if(u)L.append(row(ava(u),u.name||'@'+u.username,(m.body.startsWith('📹')?'📹 ':'')+(m.sender===me.id?'↗ Баромад · ':'↙ Даромад · ')+when(m.created_at)+(callInfo(m)?.state?' · '+callInfo(m).state:''),()=>chat(u)))})}
 let gid=null;
@@ -494,7 +498,7 @@ async function groups(){gid=null;const L=page('Гурӯҳҳо','Гурӯҳҳо')
 await loadCleared();const {data,error}=await db.from('groups').select().order('id',{ascending:false});if(!L.isConnected)return;if(error)return say('Хато: '+error.message);
 data.sort((a,b)=>pinned('p:g:'+b.id)-pinned('p:g:'+a.id));L.dataset.groups=1;const un=await db.from('group_messages').select('group_id,created_at').neq('sender',me.id).order('id',{ascending:false}).limit(500);if(!L.isConnected)return;
 const arcN=data.filter(g=>pinned('a:p:g:'+g.id)).length;if(showArcG)L.append(row(dot('‹'),'Бозгашт','Бойгонӣ',()=>{showArcG=false;groups()}));else if(arcN)L.append(row(dot('🗄'),'Бойгонӣ',String(arcN),()=>{showArcG=true;groups()}));
-data.filter(g=>pinned('a:p:g:'+g.id)===showArcG).forEach(g=>{const b=row(gAva(g),g.name,pinned('p:g:'+g.id)?'📌':'Гурӯҳ',()=>groupChat(g));b.oncontextmenu=e=>{e.preventDefault();popup([[pinLabel('p:g:'+g.id),()=>togglePin('p:g:'+g.id,groups)],arcItem('a:p:g:'+g.id,groups),['Тоза кардани чат',()=>clearHistory('g:'+g.id,'Паёмҳои ин чат тоза шаванд? Танҳо барои шумо.',groups)],['Баромадан аз гурӯҳ',async()=>{if(!confirm('Аз гурӯҳи «'+g.name+'» мебароед?'))return;const r=await db.rpc('leave_group',{g:g.id});if(r.error)return say('Хато: '+r.error.message);groups()}]])};const c=(un.data||[]).filter(m=>m.group_id===g.id&&fresh(m,'g:'+g.id)&&fresh(m,'r:g:'+g.id)).length;if(c){const n=document.createElement('span');n.className='badge';n.textContent=c;n.style.marginInlineStart='8px';b.querySelector('b').after(n)}L.append(b)})}
+data.filter(g=>pinned('a:p:g:'+g.id)===showArcG).forEach(g=>{const b=row(gAva(g),g.name,pinned('p:g:'+g.id)?'📌':'Гурӯҳ',()=>groupChat(g));b.oncontextmenu=e=>{e.preventDefault();popup([[pinLabel('p:g:'+g.id),()=>togglePin('p:g:'+g.id,groups)],arcItem('a:p:g:'+g.id,groups),['Тоза кардани чат',()=>clearHistory('g:'+g.id,'Паёмҳои ин чат тоза шаванд? Танҳо барои шумо.',groups)],['Баромадан аз гурӯҳ',async()=>{if(!confirm('Аз гурӯҳи «'+g.name+'» мебароед?'))return;const r=await db.rpc('leave_group',{g:g.id});if(r.error)return say('Хато: '+r.error.message);groups()}]])};const c=(un.data||[]).filter(m=>m.group_id===g.id&&!gone(m)&&fresh(m,'g:'+g.id)&&fresh(m,'r:g:'+g.id)).length;if(c){const n=document.createElement('span');n.className='badge';n.textContent=c;n.style.marginInlineStart='8px';b.querySelector('b').after(n)}L.append(b)})}
 async function markRead(id,data){const k='r:g:'+id;if(document.hidden||!data.some(m=>m.sender!==me.id&&fresh(m,k)))return;await db.from('cleared').delete().eq('key',k);await db.from('cleared').insert({key:k})}
 async function newGroup(){const L=page('Гурӯҳи нав','Гурӯҳҳо');const f=document.createElement('form');f.className='pad';f.innerHTML='<input id="gn" maxlength="40" placeholder="Номи гурӯҳ" required><div id="pick"></div><button style="width:100%">Сохтан</button>';L.append(f);
 const {data,error}=await db.from('profiles').select().neq('id',me.id).order('username').limit(100);if(!f.isConnected)return;if(error)return say('Хато: '+error.message);
@@ -519,7 +523,7 @@ L.append(row(dot('⎋'),'Баромадан аз гурӯҳ','Паёмҳои г�
 const r=await db.rpc('leave_group',{g:g.id});if(r.error)return say('Хато: '+r.error.message);groups()}))}
 const names=new Map();
 async function groupLoad(){const id=gid,L=$('#log');if(!id||!L)return;await loadCleared();const {data,error}=await fetchLim(()=>db.from('group_messages').select().eq('group_id',id).gt('created_at',since('g:'+id)).order('id',{ascending:false}));
-if(!L.isConnected||gid!==id)return;if(error)return say('Хато: '+error.message);markRead(id,data);
+if(!L.isConnected||gid!==id)return;if(error)return say('Хато: '+error.message);markRead(id,data);const total=data.length;data.splice(0,total,...data.filter(m=>!gone(m)));
 const need=[...new Set(data.map(m=>m.sender))].filter(x=>!names.has(x));if(need.length){const r=await db.from('profiles').select().in('id',need);r.data?.forEach(u=>names.set(u.id,u.name||'@'+u.username));if(!L.isConnected||gid!==id)return}
 const files=data.map(m=>m.image||m.audio||m.file).filter(k=>k&&!(urls.get(k)?.until>Date.now()));
 if(files.length){const s=await db.storage.from('gchat').createSignedUrls(files,86400);(s.data||[]).forEach(x=>{if(x.signedUrl)urls.set(x.path,{url:x.signedUrl,until:Date.now()+80000000})});saveUrls();if(!L.isConnected||gid!==id)return}
@@ -527,7 +531,7 @@ const have=new Set(data.map(m=>String(m.id)));L.querySelectorAll('[data-g]').for
 let added=false,up=false,prev=null;const lastId=Number([...L.querySelectorAll('[data-g]')].pop()?.dataset.g||0),h0=L.scrollHeight,t0=L.scrollTop;data.reverse().forEach(m=>{const old=L.querySelector(`[data-g="${m.id}"]`);if(old&&old.dataset.b===m.body){prev=old;return}const fresher=Number(m.id)>lastId;if(!old)fresher?added=true:up=true;const d=document.createElement('div'),t=document.createElement('span'),s=document.createElement('small');d.msg=m;d.dataset.g=m.id;d.dataset.b=m.body;d.className='m'+(m.sender===me.id?' mine':'');d.oncontextmenu=e=>{e.preventDefault();const mine=m.sender===me.id;menuFor(m,mine?me.name||'@'+me.username:names.get(m.sender)||'',mine&&delGroup)};
 if(m.sender!==me.id){const n=document.createElement('b');n.className='who';n.textContent=names.get(m.sender)||'';d.append(n)}const pic=m.image&&urls.get(m.image),voice=m.audio&&urls.get(m.audio);
 if(pic){const a=document.createElement('a'),im=document.createElement('img');a.href=pic.url;a.target='_blank';im.src=pic.url;im.alt='Расм';if(fresher)im.onload=()=>L.scrollTop=L.scrollHeight;a.append(im);t.append(a);caption(t,m)}else if(voice){const au=document.createElement('audio');au.controls=true;au.preload='metadata';au.src=voice.url;t.append(au)}else fill(t,m);
-if(m.reply)d.append(quote(m.reply));s.textContent=(m.edited?tr('таҳриршуда')+' · ':'')+when(m.created_at);d.stamp=s.textContent;d.append(t,s);old?old.replaceWith(d):prev?prev.after(d):L.prepend(d);prev=d});dayMarks(L);olderButton(L,data.length>=lim,groupLoad);if(added)L.scrollTop=L.scrollHeight;else if(up)L.scrollTop=t0+L.scrollHeight-h0;paintReacts();paintPin();paintReads();markGroup(id)}
+if(m.reply)d.append(quote(m.reply));s.textContent=(m.edited?tr('таҳриршуда')+' · ':'')+when(m.created_at);d.stamp=s.textContent;d.append(t,s);old?old.replaceWith(d):prev?prev.after(d):L.prepend(d);prev=d});dayMarks(L);olderButton(L,total>=lim,groupLoad);if(added)L.scrollTop=L.scrollHeight;else if(up)L.scrollTop=t0+L.scrollHeight-h0;paintReacts();paintPin();paintReads();markGroup(id)}
 async function delGroup(m){if(!confirm('Ин паём барои ҳама нест шавад?'))return;
 const {data,error}=await db.from('group_messages').delete().eq('id',m.id).select();
 if(error||!data.length)return say('Паём нест нашуд'+(error?': '+error.message:'.'));
@@ -555,7 +559,7 @@ row(sic('#ef4444','<path d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9"/>'),'Барома�
 let seq=0;
 const when=s=>{const d=new Date(s);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru',{day:'2-digit',month:'2-digit'})};
 async function find(){if(peer||!$('#list'))return;const n=++seq,q=$('#q').value.trim().toLowerCase().replace(/^@/,'').replace(/[,()*%\\"':.]/g,'');if(!q&&!showArc&&listCache&&!$('#list').firstChild)$('#list').append(...listCache);
-await loadCleared();const m=await db.from('messages').select().order('id',{ascending:false}).limit(1000);if(m.data)m.data=m.data.filter(x=>fresh(x,'c:'+(x.sender===me.id?x.receiver:x.sender)));
+await loadCleared();const m=await db.from('messages').select().order('id',{ascending:false}).limit(1000);if(m.data)m.data=m.data.filter(x=>!gone(x)&&fresh(x,'c:'+(x.sender===me.id?x.receiver:x.sender)));
 const last=new Map();(m.data||[]).forEach(x=>{const o=x.sender===me.id?x.receiver:x.sender;if(!last.has(o))last.set(o,x)});
 const all=await db.from('profiles').select().neq('id',me.id).or(`username.ilike.*${q.replace(/_/g,'\\_')}*${q?`,name.ilike.*${q.replace(/_/g,'\\_')}*`:''}`).order('username').limit(50);
 const ids=[...last.keys()].slice(0,100);const mine=ids.length?await db.from('profiles').select().in('id',ids):{data:[]};
@@ -657,7 +661,7 @@ x.onclick=()=>{box.remove();show(true)};let n=0,timer;
 i.oninput=()=>{clearTimeout(timer);const run=++n,q=i.value.trim();out.textContent='';say('');if(q.length<2)return;timer=setTimeout(async()=>{await loadCleared();
 let r=db.from(group?'group_messages':'messages').select();r=group?r.eq('group_id',chatId):r.or(`and(sender.eq.${me.id},receiver.eq.${chatId}),and(sender.eq.${chatId},receiver.eq.${me.id})`);
 const {data,error}=await r.ilike('body','%'+q.replace(/[\\%_]/g,'\\$&')+'%').gt('created_at',since((group?'g:':'c:')+chatId)).order('id',{ascending:false}).limit(50);
-if(run!==n||!box.isConnected)return;if(error)return say('Хато: '+error.message);if(!data.length)return say('Ҳеҷ чиз ёфт нашуд.');
+if(run!==n||!box.isConnected)return;if(error)return say('Хато: '+error.message);data.splice(0,data.length,...data.filter(m=>!gone(m)));if(!data.length)return say('Ҳеҷ чиз ёфт нашуд.');
 data.forEach(m=>{const d=document.createElement('div'),b=document.createElement('span'),t=document.createElement('small');d.className='hit';b.textContent=m.body;t.textContent=(m.sender===me.id?tr('Шумо: ').replace(': ','')+' · ':group&&names.get(m.sender)?names.get(m.sender)+' · ':'')+when(m.created_at);d.append(b,t);out.append(d)})},350)};
 $('header').after(box);i.focus()}
 let showArc=false,showArcG=false;
@@ -692,7 +696,7 @@ x.onclick=end;go.onclick=()=>{const list=picked().map(d=>d.msg);if(!list.length)
 setReply(null);$('#sheet')?.remove();const f=$('form.send');f.classList.add('gone');$('#stage')?.classList.add('gone');f.before(bar);toggle(L.querySelector(`[data-id="${id}"],[data-g="${id}"]`))}
 function replyText(m){return (m.body.startsWith('📍 ')?'📍 Геопозиция':callInfo(m)?callInfo(m).title:m.body).replace(/\n/g,' ').slice(0,100)}
 function menuFor(m,who,remove){if($('#selbar'))return;const text=replyText(m);
-const items=[];if(!noLink||m.group_id)items.push(['Ҷавоб додан',()=>setReply(who+'\n'+text)]);const plain=m.image||m.file?capText(m):m.audio||callInfo(m)||isPoll(m)?'':m.body;if(plain)items.push(['Нусха гирифтан',()=>copyText(plain)]);if(m.sender===me.id&&(!noLink||m.group_id)&&!m.image&&!m.audio&&!m.file&&!callInfo(m)&&!/^(📍|👤)/.test(m.body))items.push(['Таҳрир кардан',()=>setEdit(m)]);if(!callInfo(m))items.push(['Фиристодан ба чати дигар',()=>forwardTo([m])],['Интихоб кардан',()=>selectMode(m.id)]);if(!callInfo(m)&&(!noLink||m.group_id))items.push(['Маҳкам кардани паём',()=>pinMsg(m)]);if(m.group_id&&m.sender===me.id)items.push(['Кӣ хонд',()=>whoRead(m)]);if(remove)items.push(['Нест кардан',()=>remove(m)]);const box=popup(items);
+const items=[];if(!noLink||m.group_id)items.push(['Ҷавоб додан',()=>setReply(who+'\n'+text)]);const plain=m.image||m.file?capText(m):m.audio||callInfo(m)||isPoll(m)?'':m.body;if(plain)items.push(['Нусха гирифтан',()=>copyText(plain)]);if(m.sender===me.id&&(!noLink||m.group_id)&&!m.image&&!m.audio&&!m.file&&!callInfo(m)&&!/^(📍|👤)/.test(m.body))items.push(['Таҳрир кардан',()=>setEdit(m)]);if(!callInfo(m))items.push(['Фиристодан ба чати дигар',()=>forwardTo([m])],['Интихоб кардан',()=>selectMode(m.id)]);if(!callInfo(m)&&(!noLink||m.group_id))items.push(['Маҳкам кардани паём',()=>pinMsg(m)]);if(m.group_id&&m.sender===me.id)items.push(['Кӣ хонд',()=>whoRead(m)]);if(remove)items.push(['Нест кардан',()=>remove(m)]);if(m.sender!==me.id)items.push(['Танҳо барои ман нест кардан',()=>hideMsg(m)]);const box=popup(items);
 if(!isPoll(m)&&!callInfo(m)&&(!noLink||m.group_id)){const r=document.createElement('div');r.className='rx';r.dir='ltr';['❤️','👍','😂','😮','😢','🙏'].forEach(e=>r.append(trash(e,()=>{box.parentNode.remove();react(m,e)})));box.prepend(r)}}
 async function react(m,e){const kind=m.group_id?'g':'m',msg=String(m.id),mine={kind,msg,user_id:me.id};
 const old=await db.from('reactions').select('emoji').match(mine).maybeSingle();if(old.error)return say('Хато: '+old.error.message);
@@ -710,7 +714,7 @@ async function pinMsg(m){const chat=chatKey();await db.from('pins').delete().eq(
 let pinRun=0;
 async function paintPin(){const L=$('#log');if(!L||!me||!(peer||gid))return;const run=++pinRun,chat=chatKey(),group=!peer,r=await db.from('pins').select().eq('chat',chat).order('created_at',{ascending:false}).limit(1);
 if(r.error||run!==pinRun||!L.isConnected)return;const pin=r.data[0];let m;
-if(pin){const q=await db.from(group?'group_messages':'messages').select().eq('id',pin.msg).maybeSingle();if(run!==pinRun||!L.isConnected)return;m=q.data;if(m&&!fresh(m,(group?'g:'+gid:'c:'+peer.id)))m=null}
+if(pin){const q=await db.from(group?'group_messages':'messages').select().eq('id',pin.msg).maybeSingle();if(run!==pinRun||!L.isConnected)return;m=q.data;if(m&&(gone(m)||!fresh(m,(group?'g:'+gid:'c:'+peer.id))))m=null}
 $('#pin')?.remove();if(!m)return;const bar=document.createElement('div'),t=document.createElement('span'),x=document.createElement('button');bar.id='pin';t.textContent='📌 '+m.body.replace(/\n/g,' ');x.type='button';x.textContent='✕';
 t.onclick=()=>L.querySelector(`[data-id="${m.id}"],[data-g="${m.id}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});
 x.onclick=async()=>{const d=await db.from('pins').delete().eq('chat',chat);if(d.error)return say('Хато: '+d.error.message);paintPin()};bar.append(t,x);L.before(bar)}
@@ -763,7 +767,7 @@ function viewPhoto(src){const o=overlay('full'),x=trash('✕',()=>o.remove()),a=
 document.addEventListener('click',e=>{if(e.target.matches('.m > img'))viewPhoto(e.target.src)});
 async function mediaView(){const group=!peer,id=group?gid:peer.id;let q=db.from(group?'group_messages':'messages').select().order('created_at',{ascending:false}).limit(1000);
 q=group?q.eq('group_id',id):q.or(`and(sender.eq.${me.id},receiver.eq.${id}),and(sender.eq.${id},receiver.eq.${me.id})`);
-const r=await q;if(r.error)return say('Хато: '+r.error.message);const list=r.data.filter(m=>(m.image||m.file)&&fresh(m,(group?'g:':'c:')+id)).slice(0,100);
+const r=await q;if(r.error)return say('Хато: '+r.error.message);const list=r.data.filter(m=>(m.image||m.file)&&!gone(m)&&fresh(m,(group?'g:':'c:')+id)).slice(0,100);
 const s=list.length?await db.storage.from(group?'gchat':'chat').createSignedUrls(list.map(m=>m.image||m.file),3600):{data:[]};if(s.error)return say('Хато: '+s.error.message);
 const o=overlay('full media'),bar=document.createElement('div'),grid=document.createElement('div');bar.className='fbar';bar.append(trash('✕',()=>o.remove()));grid.className='grid';o.append(bar,grid);if(!list.length)grid.textContent=tr('Ҳоло медиа нест.');
 list.forEach((m,i)=>{const url=s.data?.[i]?.signedUrl;if(!url)return;let el;if(m.image){el=document.createElement('img');el.src=url;el.onclick=()=>viewPhoto(url)}else if(m.body.startsWith('🎬')){el=document.createElement('video');el.src=url;el.controls=true;el.preload='metadata'}else{el=document.createElement('a');el.textContent=m.body;el.href=url+'&download='+encodeURIComponent(m.body.slice(3))}grid.append(el)})}
@@ -856,10 +860,12 @@ $('form').onsubmit=async e=>{e.preventDefault();say('Захира мешавад
 if(blob){change.avatar=`${me.id}/${Date.now()}.jpg`;const up=await db.storage.from('avatars').upload(change.avatar,blob,{contentType:'image/jpeg',cacheControl:'31536000'});if(up.error)throw up.error}
 const r=await db.from('profiles').update(change).eq('id',me.id).select().single();if(r.error)throw r.error;me=r.data;if(blob&&old)await db.storage.from('avatars').remove([old]);list()}catch(x){say('Захира нашуд: '+x.message)}}}
 let cleared=new Map();
-async function loadCleared(){const r=await db.from('cleared').select();if(!r.error)cleared=new Map(r.data.map(x=>[x.key,x.at]))}
+async function loadCleared(){const all=[];for(let from=0;;from+=1000){const r=await db.from('cleared').select().order('key').range(from,from+999);if(r.error)return;all.push(...r.data);if(r.data.length<1000)break}cleared=new Map(all.map(x=>[x.key,x.at]))}
+const gone=m=>cleared.has((m.group_id?'h:g:':'h:m:')+m.id)||!m.group_id&&m.sender!==me.id&&!fresh(m,'hf:'+m.sender);
+async function hideMsg(m){if(!confirm('Ин паём танҳо барои шумо нест шавад?'))return;const r=await db.from('cleared').insert({key:(m.group_id?'h:g:':'h:m:')+m.id});if(r.error)return say('Хато: '+r.error.message);await(peer?load():groupLoad())}
 const since=k=>cleared.get(k)||'1970-01-01T00:00:00Z',fresh=(m,k)=>new Date(m.created_at)>new Date(since(k));
 async function clearHistory(key,question,after){if(!confirm(question))return;const d=await db.from('cleared').delete().eq('key',key);const r=d.error?d:await db.from('cleared').insert({key});if(r.error)return say('Хато: '+r.error.message);await after()}
-function chooseClear(id,after){const mine=()=>clearHistory('c:'+id,'Паёмҳои ин чат тоза шаванд? Танҳо барои шумо.',after);if(id===me.id)return mine();popup([['Танҳо барои ман',mine],['Паёмҳои ман барои ҳарду',()=>wipeMine(id,after)]])}
+function chooseClear(id,after){const mine=()=>clearHistory('c:'+id,'Паёмҳои ин чат тоза шаванд? Танҳо барои шумо.',after);if(id===me.id)return mine();popup([['Танҳо барои ман',mine],['Паёмҳои ӯ барои ман',()=>clearHistory('hf:'+id,'Ҳамаи паёмҳои ӯ дар ин чат танҳо барои шумо нест шаванд?',after)],['Паёмҳои ман барои ҳарду',()=>wipeMine(id,after)]])}
 async function wipeMine(id,after){if(!confirm('Ҳамаи паёмҳои фиристодаи шумо дар ин чат барои ҳарду тараф нест шаванд? Онҳоро баргардондан намешавад.'))return;say('Паёмҳо нест мешаванд…');const paths=[];let total=0;
 for(let from=0;;from+=1000){const r=await db.from('messages').select('image,audio,file').eq('sender',me.id).eq('receiver',id).order('id').range(from,from+999);if(r.error)return say('Паём нест нашуд: '+r.error.message);total+=r.data.length;r.data.forEach(m=>{const f=m.image||m.audio||m.file;if(f)paths.push(f)});if(r.data.length<1000)break}
 const d=await db.from('messages').delete({count:'exact'}).eq('sender',me.id).eq('receiver',id);if(d.error||total&&!d.count)return say('Паём нест нашуд'+(d.error?': '+d.error.message:'.'));
@@ -870,7 +876,7 @@ function deleteChat(id){clearHistory('c:'+id,'Ин чат нест шавад? �
 function trash(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b}
 async function load(){if(!peer)return;const p=peer.id;await loadCleared();
 const {data,error}=await fetchLim(()=>db.from('messages').select().or(`and(sender.eq.${me.id},receiver.eq.${p}),and(sender.eq.${p},receiver.eq.${me.id})`).gt('created_at',since('c:'+p)).order('id',{ascending:false}));
-if(!peer||peer.id!==p)return;if(error)return say('Хато: '+error.message);const need=data.map(m=>m.image||m.audio||m.file).filter(k=>k&&!(urls.get(k)?.until>Date.now()));
+if(!peer||peer.id!==p)return;if(error)return say('Хато: '+error.message);const total=data.length;data.splice(0,total,...data.filter(m=>!gone(m)));const need=data.map(m=>m.image||m.audio||m.file).filter(k=>k&&!(urls.get(k)?.until>Date.now()));
 if(need.length){const s=await db.storage.from('chat').createSignedUrls(need,86400);(s.data||[]).forEach(x=>{if(x.signedUrl)urls.set(x.path,{url:x.signedUrl,until:Date.now()+80000000})});saveUrls();if(!peer||peer.id!==p)return}
 const L=$('#log');let added=false;const ids=new Set(data.map(m=>String(m.id)));
 L.querySelectorAll('[data-id]').forEach(n=>{if(!ids.has(n.dataset.id))n.remove()});
@@ -880,7 +886,7 @@ const d=document.createElement('div');d.msg=m;d.dataset.id=m.id;d.dataset.b=m.bo
 const pic=m.image&&urls.get(m.image),voice=m.audio&&urls.get(m.audio);if(m.reply)d.append(quote(m.reply));
 if(pic){const a=document.createElement('a'),im=document.createElement('img');a.href=pic.url;a.target='_blank';im.src=pic.url;im.alt='Расм';if(fresher)im.onload=()=>L.scrollTop=L.scrollHeight;a.append(im);d.append(a);caption(d,m)}
 else if(voice){const au=document.createElement('audio');au.controls=true;au.preload='metadata';au.src=voice.url;d.append(au)}else fill(d,m);
-const t=document.createElement('small');t.textContent=stamp;d.append(t);old?old.replaceWith(d):prev?prev.after(d):L.prepend(d);prev=d});dayMarks(L);olderButton(L,data.length>=lim,load);if(added)L.scrollTop=L.scrollHeight;else if(up)L.scrollTop=t0+L.scrollHeight-h0;paintReacts();paintPin();
+const t=document.createElement('small');t.textContent=stamp;d.append(t);old?old.replaceWith(d):prev?prev.after(d):L.prepend(d);prev=d});dayMarks(L);olderButton(L,total>=lim,load);if(added)L.scrollTop=L.scrollHeight;else if(up)L.scrollTop=t0+L.scrollHeight-h0;paintReacts();paintPin();
 if(!document.hidden&&data.some(m=>m.receiver===me.id&&m.read_at===null))await db.from('messages').update({read_at:new Date().toISOString()}).eq('sender',p).eq('receiver',me.id).is('read_at',null)}
 function refresh(){peer?load():find()}
 let live=null,typingUntil=0,sentTyping=0;
