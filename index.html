@@ -469,30 +469,49 @@ const outKey=()=>'outbox:'+me.id;
 function outGet(){try{return JSON.parse(localStorage.getItem(outKey())||'[]')}catch(x){return []}}
 function outSet(a){try{localStorage.setItem(outKey(),JSON.stringify(a));return true}catch(x){return false}}
 const sameChat=(x,id,group)=>x.to===String(id)&&x.group===!!group;
+function outDb(mode,fn){return new Promise((ok,no)=>{const r=indexedDB.open('tajgram-out',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>{r.result.close();ok(q.result)};t.onerror=t.onabort=()=>{r.result.close();no(t.error)}}})}
+const outUrls=new Map();
+function outDrop(x){outSet(outGet().filter(y=>y.k!==x.k));if(x.file){outDb('readwrite',s=>s.delete(x.k)).catch(()=>{});URL.revokeObjectURL(outUrls.get(x.k));outUrls.delete(x.k)}}
+const newKey=()=>Date.now()+'-'+Math.random().toString(36).slice(2,8);
+const filePath=(u,k,ext)=>u.group?`${u.id}/${me.id}/${k}.${ext}`:`${me.id}/${u.id}/${k}.${ext}`;
+async function sendMedia(u,blob,ext,type,col,body){const k=newKey(),file={path:filePath(u,k,ext),type,col};
+const later=async()=>{try{await outDb('readwrite',s=>s.put(blob,k))}catch(x){return false}if(queueOut(u,body,null,file,k))return true;outDb('readwrite',s=>s.delete(k)).catch(()=>{});return false};
+if(mustWait(u.id,u.group)&&await later()){flushOut();return}
+try{await sendFile(u,blob,ext,type,col,body,file.path)}catch(x){if(!(isNet(x.message)&&await later()))throw x}}
 const mustWait=(id,group)=>!navigator.onLine||outGet().some(x=>!x.failed&&sameChat(x,id,group));
-function queueOut(u,body,reply){const group=!!u.group,open=group?gid===u.id:peer?.id===u.id;
+function queueOut(u,body,reply,file,k){const group=!!u.group,open=group?gid===u.id:peer?.id===u.id;
 const seenIds=open?[...A.querySelectorAll(group?'#log [data-g]':'#log [data-id]')].map(n=>Number(group?n.dataset.g:n.dataset.id)):[];
-const item={k:Date.now()+Math.random().toString(36).slice(2,7),to:String(u.id),group,body,reply:reply||null,at:Date.now(),after:seenIds.length?Math.max(...seenIds):null};
+const item={k:k||newKey(),file,to:String(u.id),group,body,reply:reply||null,at:Date.now(),after:seenIds.length?Math.max(...seenIds):null};
 if(!outSet([...outGet(),item]))return false;say(navigator.onLine?'':'Failed to fetch');paintOut(true);return true}
 function paintOut(down){const L=$('#log');if(!L||!me)return;L.querySelectorAll('.out').forEach(n=>n.remove());const id=peer?peer.id:gid;if(!id)return;
 outGet().filter(x=>sameChat(x,id,!peer)).forEach(x=>{const d=document.createElement('div'),t=document.createElement('span'),s=document.createElement('small');d.className='m mine out';if(x.reply)d.append(quote(x.reply));
-t.textContent=x.body.startsWith('📍 ')?tr('📍 Геопозиция'):x.body;s.textContent=x.failed?'⚠️ '+tr('нарафт'):'🕓 '+tr('дар интизорӣ');d.append(t,s);
-d.onclick=()=>popup([...(x.failed?[['Аз нав фиристодан',()=>{outSet(outGet().map(y=>y.k===x.k?{...y,failed:false}:y));paintOut();flushOut()}]]:[]),['Нест кардан',()=>{outSet(outGet().filter(y=>y.k!==x.k));paintOut()}]]);L.append(d)});
+if(x.file){const img=x.file.col==='image',el=document.createElement(img?'img':'video');if(img)el.alt='';else{el.muted=true;el.preload='metadata';el.playsInline=true}t.append(el);
+if(outUrls.has(x.k))el.src=outUrls.get(x.k);else outDb('readonly',s=>s.get(x.k)).then(b=>{if(!b)return;if(!outUrls.has(x.k))outUrls.set(x.k,URL.createObjectURL(b));el.src=outUrls.get(x.k)}).catch(()=>{});
+const cap=img?capText({image:1,body:x.body}):capText({file:1,body:x.body});if(cap){const c=document.createElement('div');c.className='cap';c.textContent=cap;t.append(c)}}
+else t.textContent=x.body.startsWith('📍 ')?tr('📍 Геопозиция'):x.body;s.textContent=x.failed?'⚠️ '+tr('нарафт'):'🕓 '+tr('дар интизорӣ');d.append(t,s);
+d.onclick=()=>popup([...(x.failed?[['Аз нав фиристодан',()=>{outSet(outGet().map(y=>y.k===x.k?{...y,failed:false}:y));paintOut();flushOut()}]]:[]),['Нест кардан',()=>{outDrop(x);paintOut()}]]);L.append(d)});
 if(down)L.scrollTop=L.scrollHeight}
 let flushing=false;
+let fileWait=0;
+const outFail=k=>outSet(outGet().map(y=>y.k===k?{...y,failed:true}:y));
 async function flushOut(){if(flushing||!me||!navigator.onLine||!outGet().some(x=>!x.failed))return;flushing=true;const uid=me.id;
 try{if(!(await db.auth.getSession()).data.session)return;
-for(;;){if(me?.id!==uid)return;const x=outGet().find(y=>!y.failed);if(!x)break;
-const table=x.group?'group_messages':'messages',col=x.group?'group_id':'receiver';
-let q=db.from(table).select('id').eq('sender',uid).eq(col,x.to).eq('body',x.body).gt('created_at',new Date(x.at-60000).toISOString());if(x.after!==null)q=q.gt('id',x.after);
-const had=await q.order('id').limit(1);if(had.error){if(isNet(had.error.message))return;outSet(outGet().map(y=>y.k===x.k?{...y,failed:true}:y));continue}
+for(;;){if(me?.id!==uid)return;const x=outGet().find(y=>!y.failed);if(!x||x.file&&Date.now()<fileWait)break;
+const table=x.group?'group_messages':'messages',col=x.group?'group_id':'receiver',bucket=x.group?'gchat':'chat';
+let q=db.from(table).select('id').eq('sender',uid).eq(col,x.to);
+if(x.file)q=q.eq(x.file.col,x.file.path);else{q=q.eq('body',x.body).gt('created_at',new Date(x.at-60000).toISOString());if(x.after!==null)q=q.gt('id',x.after)}
+const had=await q.order('id').limit(1);if(had.error){if(isNet(had.error.message))return;outFail(x.k);continue}
 if(!outGet().some(y=>y.k===x.k))continue;let id=had.data[0]?.id;
-if(!id){const r=await db.from(table).insert({[col]:x.to,body:x.body,...(x.reply&&{reply:x.reply})}).select('id').single();
-if(r.error){if(isNet(r.error.message))return;outSet(outGet().map(y=>y.k===x.k?{...y,failed:true}:y));continue}id=r.data.id;if(x.to!==uid)push(id,x.group)}
-outSet(outGet().filter(y=>y.k!==x.k).map(y=>sameChat(y,x.to,x.group)?{...y,after:Number(id)}:y));
+if(!id){if(x.file){let blob;try{blob=await outDb('readonly',s=>s.get(x.k))}catch(e){}if(!blob){outFail(x.k);continue}
+const up=await db.storage.from(bucket).upload(x.file.path,blob,{contentType:x.file.type,cacheControl:'31536000'});
+if(up.error&&!/exists|duplicate/i.test(up.error.message)){if(isNet(up.error.message)){fileWait=Date.now()+30000;return}outFail(x.k);continue}
+if(!outGet().some(y=>y.k===x.k)){await db.storage.from(bucket).remove([x.file.path]);continue}}
+const r=await db.from(table).insert({[col]:x.to,body:x.body,...(x.reply&&{reply:x.reply}),...(x.file&&{[x.file.col]:x.file.path})}).select('id').single();
+if(r.error){if(isNet(r.error.message))return;outFail(x.k);continue}id=r.data.id;if(x.to!==uid)push(id,x.group)}
+outDrop(x);outSet(outGet().map(y=>sameChat(y,x.to,x.group)?{...y,after:Number(id)}:y));
 if(peer&&sameChat(x,peer.id,false))await load();else if(!peer&&gid&&sameChat(x,gid,true))await groupLoad();paintOut()}}
 finally{flushing=false;paintOut()}}
-setInterval(flushOut,5000);addEventListener('online',flushOut);
+setInterval(flushOut,5000);addEventListener('online',()=>{fileWait=0;flushOut()});
 function auth(){me=peer=null;A.innerHTML=`<form class="auth"><img src="icon-192.png" alt=""><h2>Tajgram</h2><input id="e" type="email" placeholder="Email" required><input id="p" type="password" placeholder="Парол" minlength="6" required><button>Даромадан</button><button type="button" class="alt" id="up">Сабти ном</button><button type="button" class="alt" id="fp">Паролро фаромӯш кардам</button><p class="muted" id="err"></p></form>`;
 $('#fp').onclick=forgot;const mb=document.createElement('button'),lg=document.createElement('div');mb.type='button';mb.id='lm';mb.textContent='⋮';mb.setAttribute('aria-label','Забон');lg.id='langs';lg.hidden=true;const head=document.createElement('button'),sub=document.createElement('div');head.type='button';head.textContent='🌐 Забон';sub.hidden=true;head.onclick=()=>sub.hidden=!sub.hidden;LANGS.forEach(([c,n])=>{const b=document.createElement('button');b.type='button';b.textContent=(c===LANG?'✓ ':'')+n;b.onclick=()=>setLang(c);sub.append(b)});lg.append(head,sub);mb.onclick=()=>{lg.hidden=!lg.hidden;sub.hidden=true};$('form').append(mb,lg);
 const go=async isNew=>{if(!$('form').reportValidity())return;if(isNew&&!/^(?=.*[a-z])(?=.*\d).{8,}$/i.test($('#p').value))return say('Парол камаш 8 аломат бошад: ҳарф ва рақам.');say('Интизор шавед…');const c={email:$('#e').value.trim(),password:$('#p').value};
@@ -648,7 +667,7 @@ if(typed.trim().replace(/^@/,'').toLowerCase()!==me.username.toLowerCase())retur
 if(me.avatar)await db.storage.from('avatars').remove([me.avatar]);
 const r=await db.rpc('delete_account');if(r.error)return alert('Хато: '+r.error.message);
 try{Object.keys(localStorage).filter(k=>k.startsWith('draft:'+me.id)||k==='outbox:'+me.id).forEach(k=>localStorage.removeItem(k))}catch(x){}
-forgetUrls();await db.auth.signOut({scope:'local'});location.reload()}
+forgetUrls();try{indexedDB.deleteDatabase('tajgram-out')}catch(x){}await db.auth.signOut({scope:'local'});location.reload()}
 const draftKey=u=>`draft:${me.id}:${u.group?'g':'c'}:${u.id}`;
 function draft(u,v){try{if(v===undefined)return localStorage.getItem(draftKey(u))||'';v?localStorage.setItem(draftKey(u),v):localStorage.removeItem(draftKey(u))}catch(x){}return ''}
 function growBox(t){const L=$('#log'),end=L&&L.scrollHeight-L.scrollTop-L.clientHeight<40;t.style.height='auto';const h=t.scrollHeight+2;t.style.height=Math.min(h,170)+'px';t.style.overflowY=h>170?'auto':'hidden';if(end)L.scrollTop=L.scrollHeight}
@@ -661,8 +680,8 @@ function drawStage(){$('#stage')?.querySelectorAll('[src]').forEach(n=>URL.revok
 pending.forEach(p=>{const d=document.createElement('div'),x=trash('✕',()=>{pending=pending.filter(y=>y!==p);drawStage()});let el;if(p.kind==='doc'){el=document.createElement('span');el.textContent='📄 '+p.f.name}else{el=document.createElement(p.kind==='video'?'video':'img');el.src=URL.createObjectURL(p.f);if(p.kind==='video'){el.muted=true;el.preload='metadata';el.playsInline=true}else el.alt=''}x.setAttribute('aria-label',tr('Нест кардан'));d.append(el,x);box.append(d)});$('form.send').before(box)}
 function stage(files,doc){for(const f of files){if(pending.length>=10)break;const kind=doc?'doc':f.type.startsWith('video/')?'video':'image';if(kind==='video'&&f.size>52428800){say('Видео аз 50 МБ калон аст.');continue}if(kind==='doc'&&f.size>10485760){say('Файл аз 10 МБ калон аст.');continue}pending.push({f,kind})}drawStage()}
 async function sendPending(u){const list=pending.splice(0),mb=$('#mic'),typed=$('#t').value.trim().slice(0,1990),holder=list.find(x=>x.kind!=='doc');if(holder)holder.cap=typed;drawStage();say('Фиристода мешавад…');
-while(list.length){const {f,kind,cap}=list[0];try{if(kind==='image')await sendFile(u,await shrink(f),'jpg','image/jpeg','image',cap||'📷 Расм');
-else{const ext=(f.name.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8);if(kind==='video')await sendFile(u,f,ext||'mp4',f.type||'video/mp4','file',cap?'🎬 '+cap:'🎬 Видео');else await sendFile(u,f,ext||'bin',f.type||'application/octet-stream','file','📄 '+f.name.slice(0,200))}list.shift();if(cap&&mb?.isConnected){$('#t').value='';draft(u,'');icon()}}
+while(list.length){const {f,kind,cap}=list[0];try{if(kind==='image')await sendMedia(u,await shrink(f),'jpg','image/jpeg','image',cap||'📷 Расм');
+else{const ext=(f.name.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8);if(kind==='video')await sendMedia(u,f,ext||'mp4',f.type||'video/mp4','file',cap?'🎬 '+cap:'🎬 Видео');else await sendFile(u,f,ext||'bin',f.type||'application/octet-stream','file','📄 '+f.name.slice(0,200))}list.shift();if(cap&&mb?.isConnected){$('#t').value='';draft(u,'');icon()}}
 catch(x){if(mb?.isConnected){pending.unshift(...list);drawStage()}say('Файл нарафт: '+x.message);return false}}return true}
 function composer(u){pending=[];lim=200;downButton();replyTo=null;editing=null;tajik();autoGrow($('#t'));if(u.group)mentions(u);$('#t').value=draft(u);$('#t').addEventListener('input',()=>{if(!editing)draft(u,$('#t').value)});$('form').addEventListener('submit',()=>{if(!editing)draft(u,'')});$('#back').innerHTML=svg('<path d="M20 12H4M10 6l-6 6 6 6"/>');$('#att').onclick=()=>rec?stopRec(false):attachMenu(u);const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
 mb.onclick=async()=>{if(rec)return;if(pending.length&&!editing&&!await sendPending(u))return;if(mb.isConnected&&typed())$('form').requestSubmit()};
@@ -862,7 +881,7 @@ const rows=await Promise.all(r.data.reverse().map(async m=>{let text;try{text=aw
 rows.forEach(({m,text})=>{const d=document.createElement('div'),s=document.createElement('small');d.className=m.sender===me.id?'m mine':'m';d.textContent=text;s.textContent=' '+when(m.created_at);d.append(s);if(m.sender===me.id)d.onclick=async()=>{if(!confirm(tr('Нест кардан?')))return;await db.from('secret_messages').delete().eq('id',m.id);load()};log.append(d)});log.scrollTop=log.scrollHeight;
 const last=rows.filter(x=>x.m.sender===u.id).pop();if(last)try{localStorage.setItem('sec:'+me.id+':'+u.id,last.m.created_at)}catch(x){}};
 secretReload=load;send.disabled=false;f.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||send.disabled)return;send.disabled=true;try{const r=await db.from('secret_messages').insert({receiver:u.id,data:await seal(key,me.id+'>'+u.id,text)});if(r.error)throw r.error;input.value='';await load()}catch(x){say('Хато: '+x.message)}send.disabled=false};load()}catch(x){info.textContent='Хато: '+x.message}}
-async function sendFile(u,blob,ext,type,col,body){const bucket=u.group?'gchat':'chat',name=`${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`,path=u.group?`${u.id}/${me.id}/${name}`:`${me.id}/${u.id}/${name}`;
+async function sendFile(u,blob,ext,type,col,body,path=filePath(u,newKey(),ext)){const bucket=u.group?'gchat':'chat';
 const up=await db.storage.from(bucket).upload(path,blob,{contentType:type,cacheControl:'31536000'});if(up.error)throw up.error;
 const r=await db.from(u.group?'group_messages':'messages').insert({[u.group?'group_id':'receiver']:u.id,body,[col]:path}).select('id').single();if(r.error)throw r.error;say('');if(u.id!==me.id)push(r.data.id,u.group);if(u.group)groupLoad();else load()}
 function shrink(f){return new Promise((ok,no)=>{const i=new Image(),src=URL.createObjectURL(f);
