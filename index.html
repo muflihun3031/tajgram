@@ -404,6 +404,7 @@ Email-и худро тасдиқ кунед.|Подтвердите свой ema
 Паёмҳои ӯ барои ман|Сообщения собеседника только у меня|Their messages, only for me|پیام‌های او فقط برای من
 Ин паём танҳо барои шумо нест шавад?|Удалить это сообщение только у вас?|Delete this message only for you?|این پیام فقط برای شما حذف شود؟
 Ҳамаи паёмҳои ӯ дар ин чат танҳо барои шумо нест шаванд?|Удалить все сообщения собеседника в этом чате только у вас?|Delete all their messages in this chat only for you?|همه پیام‌های او در این گفتگو فقط برای شما حذف شود؟
+Интернет нест, интизор шавед…|Нет интернета, подождите…|No internet, please wait…|اینترنت نیست، صبر کنید…
 Паёмҳо нест мешаванд…|Сообщения удаляются…|Deleting messages…|در حال حذف پیام‌ها…
 Имрӯз|Сегодня|Today|امروز
 Дирӯз|Вчера|Yesterday|دیروز
@@ -452,7 +453,10 @@ if(!window.supabase){A.textContent='Интернетро санҷед ва са�
 const hashAtStart=location.hash;
 const db=supabase.createClient('https://gxyiiahthhsxjdtpueid.supabase.co','sb_publishable_JBV2IDpB2kOBa1NfztTu3A_RQYDlu8R');
 let me=null,peer=null,users=[];
-const say=t=>{const e=$('#err');if(e)e.textContent=t};
+let netTimer=null,netDown=false;
+const say=t=>{const e=$('#err'),net=/Failed to fetch|NetworkError|Load failed/i.test(t||'');if(net){netDown=true;netTimer=netTimer||setInterval(netCheck,5000)}if(e)e.textContent=net?'Интернет нест, интизор шавед…':t};
+async function netCheck(){if(!netDown||!navigator.onLine)return;const r=await db.from('cleared').select('key').limit(1);if(r.error||!netDown)return;netDown=false;clearInterval(netTimer);netTimer=null;const e=$('#err');if(e&&(e.textContent==='Интернет нест, интизор шавед…'||e.textContent===tr('Интернет нест, интизор шавед…')))e.textContent='';if(me){refresh();if(gid&&!peer)groupLoad()}}
+addEventListener('online',netCheck);
 function auth(){me=peer=null;A.innerHTML=`<form class="auth"><img src="icon-192.png" alt=""><h2>Tajgram</h2><input id="e" type="email" placeholder="Email" required><input id="p" type="password" placeholder="Парол" minlength="6" required><button>Даромадан</button><button type="button" class="alt" id="up">Сабти ном</button><button type="button" class="alt" id="fp">Паролро фаромӯш кардам</button><p class="muted" id="err"></p></form>`;
 $('#fp').onclick=forgot;const mb=document.createElement('button'),lg=document.createElement('div');mb.type='button';mb.id='lm';mb.textContent='⋮';mb.setAttribute('aria-label','Забон');lg.id='langs';lg.hidden=true;const head=document.createElement('button'),sub=document.createElement('div');head.type='button';head.textContent='🌐 Забон';sub.hidden=true;head.onclick=()=>sub.hidden=!sub.hidden;LANGS.forEach(([c,n])=>{const b=document.createElement('button');b.type='button';b.textContent=(c===LANG?'✓ ':'')+n;b.onclick=()=>setLang(c);sub.append(b)});lg.append(head,sub);mb.onclick=()=>{lg.hidden=!lg.hidden;sub.hidden=true};$('form').append(mb,lg);
 const go=async isNew=>{if(!$('form').reportValidity())return;if(isNew&&!/^(?=.*[a-z])(?=.*\d).{8,}$/i.test($('#p').value))return say('Парол камаш 8 аломат бошад: ҳарф ва рақам.');say('Интизор шавед…');const c={email:$('#e').value.trim(),password:$('#p').value};
