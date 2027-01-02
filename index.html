@@ -483,13 +483,15 @@ function queueOut(u,body,reply,file,k){const group=!!u.group,open=group?gid===u.
 const seenIds=open?[...A.querySelectorAll(group?'#log [data-g]':'#log [data-id]')].map(n=>Number(group?n.dataset.g:n.dataset.id)):[];
 const item={k:k||newKey(),file,to:String(u.id),group,body,reply:reply||null,at:Date.now(),after:seenIds.length?Math.max(...seenIds):null};
 if(!outSet([...outGet(),item]))return false;say(navigator.onLine?'':'Failed to fetch');paintOut(true);return true}
-function paintOut(down){const L=$('#log');if(!L||!me)return;L.querySelectorAll('.out').forEach(n=>n.remove());const id=peer?peer.id:gid;if(!id)return;
-outGet().filter(x=>sameChat(x,id,!peer)).forEach(x=>{const d=document.createElement('div'),t=document.createElement('span'),s=document.createElement('small');d.className='m mine out';if(x.reply)d.append(quote(x.reply));
-if(x.file){const img=x.file.col==='image',el=document.createElement(img?'img':'video');if(img)el.alt='';else{el.muted=true;el.preload='metadata';el.playsInline=true}t.append(el);
+function paintOut(down){const L=$('#log');if(!L||!me)return;const id=peer?peer.id:gid,list=id?outGet().filter(x=>sameChat(x,id,!peer)):[],sig=list.map(x=>x.k+(x.failed?'!':'')).join();
+if(sig===[...L.querySelectorAll('.out')].map(n=>n.dataset.k).join()){if(down)L.scrollTop=L.scrollHeight;return}L.querySelectorAll('.out').forEach(n=>n.remove());
+list.forEach(x=>{const d=document.createElement('div'),t=document.createElement('span'),s=document.createElement('small');d.className='m mine out';d.dataset.k=x.k+(x.failed?'!':'');if(x.reply)d.append(quote(x.reply));
+if(x.file){const img=x.file.col==='image',voice=x.file.col==='audio';
+if(!img&&!voice&&!x.body.startsWith('🎬'))t.textContent=x.body;else{const el=document.createElement(img?'img':voice?'audio':'video');if(img)el.alt='';else{el.preload='metadata';if(voice)el.controls=true;else{el.muted=true;el.playsInline=true}}t.append(el);
 if(outUrls.has(x.k))el.src=outUrls.get(x.k);else outDb('readonly',s=>s.get(x.k)).then(b=>{if(!b)return;if(!outUrls.has(x.k))outUrls.set(x.k,URL.createObjectURL(b));el.src=outUrls.get(x.k)}).catch(()=>{});
-const cap=img?capText({image:1,body:x.body}):capText({file:1,body:x.body});if(cap){const c=document.createElement('div');c.className='cap';c.textContent=cap;t.append(c)}}
+const cap=voice?'':img?capText({image:1,body:x.body}):capText({file:1,body:x.body});if(cap){const c=document.createElement('div');c.className='cap';c.textContent=cap;t.append(c)}}}
 else t.textContent=x.body.startsWith('📍 ')?tr('📍 Геопозиция'):x.body;s.textContent=x.failed?'⚠️ '+tr('нарафт'):'🕓 '+tr('дар интизорӣ');d.append(t,s);
-d.onclick=()=>popup([...(x.failed?[['Аз нав фиристодан',()=>{outSet(outGet().map(y=>y.k===x.k?{...y,failed:false}:y));paintOut();flushOut()}]]:[]),['Нест кардан',()=>{outDrop(x);paintOut()}]]);L.append(d)});
+d.onclick=e=>e.target.closest('audio,button')||popup([...(x.failed?[['Аз нав фиристодан',()=>{outSet(outGet().map(y=>y.k===x.k?{...y,failed:false}:y));paintOut();flushOut()}]]:[]),['Нест кардан',()=>{outDrop(x);paintOut()}]]);L.append(d)});
 if(down)L.scrollTop=L.scrollHeight}
 let flushing=false;
 let fileWait=0;
@@ -681,7 +683,7 @@ pending.forEach(p=>{const d=document.createElement('div'),x=trash('✕',()=>{pen
 function stage(files,doc){for(const f of files){if(pending.length>=10)break;const kind=doc?'doc':f.type.startsWith('video/')?'video':'image';if(kind==='video'&&f.size>52428800){say('Видео аз 50 МБ калон аст.');continue}if(kind==='doc'&&f.size>10485760){say('Файл аз 10 МБ калон аст.');continue}pending.push({f,kind})}drawStage()}
 async function sendPending(u){const list=pending.splice(0),mb=$('#mic'),typed=$('#t').value.trim().slice(0,1990),holder=list.find(x=>x.kind!=='doc');if(holder)holder.cap=typed;drawStage();say('Фиристода мешавад…');
 while(list.length){const {f,kind,cap}=list[0];try{if(kind==='image')await sendMedia(u,await shrink(f),'jpg','image/jpeg','image',cap||'📷 Расм');
-else{const ext=(f.name.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8);if(kind==='video')await sendMedia(u,f,ext||'mp4',f.type||'video/mp4','file',cap?'🎬 '+cap:'🎬 Видео');else await sendFile(u,f,ext||'bin',f.type||'application/octet-stream','file','📄 '+f.name.slice(0,200))}list.shift();if(cap&&mb?.isConnected){$('#t').value='';draft(u,'');icon()}}
+else{const ext=(f.name.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8);if(kind==='video')await sendMedia(u,f,ext||'mp4',f.type||'video/mp4','file',cap?'🎬 '+cap:'🎬 Видео');else await sendMedia(u,f,ext||'bin',f.type||'application/octet-stream','file','📄 '+f.name.slice(0,200))}list.shift();if(cap&&mb?.isConnected){$('#t').value='';draft(u,'');icon()}}
 catch(x){if(mb?.isConnected){pending.unshift(...list);drawStage()}say('Файл нарафт: '+x.message);return false}}return true}
 function composer(u){pending=[];lim=200;downButton();replyTo=null;editing=null;tajik();autoGrow($('#t'));if(u.group)mentions(u);$('#t').value=draft(u);$('#t').addEventListener('input',()=>{if(!editing)draft(u,$('#t').value)});$('form').addEventListener('submit',()=>{if(!editing)draft(u,'')});$('#back').innerHTML=svg('<path d="M20 12H4M10 6l-6 6 6 6"/>');$('#att').onclick=()=>rec?stopRec(false):attachMenu(u);const mb=$('#mic');let x0=0;const typed=()=>$('#t').value.trim();
 mb.onclick=async()=>{if(rec)return;if(pending.length&&!editing&&!await sendPending(u))return;if(mb.isConnected&&typed())$('form').requestSubmit()};
@@ -904,7 +906,7 @@ const r=new MediaRecorder(s,{audioBitsPerSecond:24000}),parts=[],cur={r,send:fal
 r.ondataavailable=e=>parts.push(e.data);
 r.onstop=async()=>{s.getTracks().forEach(t=>t.stop());rec=null;const mic=$('#mic');if(mic){icon();mic.classList.remove('on');say(cur.note)}
 if(!cur.send)return;say('Паёми овозӣ фиристода мешавад…');
-try{const type=(r.mimeType||'audio/webm').split(';')[0];await sendFile(u,new Blob(parts,{type}),type.split('/')[1],type,'audio','🎤 Паёми овозӣ')}catch(x){say('Овоз нарафт: '+x.message)}};
+try{const type=(r.mimeType||'audio/webm').split(';')[0];await sendMedia(u,new Blob(parts,{type}),type.split('/')[1],type,'audio','🎤 Паёми овозӣ')}catch(x){say('Овоз нарафт: '+x.message)}};
 r.start();cur.timer=setTimeout(()=>stopRec(true),120000);
 icon();$('#mic').classList.add('on');say('Сабт… ангуштро бардоред, то равад. Ба чап кашед, то бекор шавад.')}
 async function del(m){if(!confirm('Ин паём барои ҳарду тараф нест шавад?'))return;
